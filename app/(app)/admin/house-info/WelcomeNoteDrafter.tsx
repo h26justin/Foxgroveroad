@@ -38,7 +38,7 @@ export function WelcomeNoteDrafter({ bookings }: { bookings: DraftableBooking[] 
         Welcome note
       </h2>
       {bookings.length === 0 ? (
-        <p className="text-sm" style={{ color: 'var(--color-muted)' }}>
+        <p className="text-sm fg-muted">
           No upcoming approved bookings to write for.
         </p>
       ) : (
@@ -74,7 +74,7 @@ export function WelcomeNoteDrafter({ bookings }: { bookings: DraftableBooking[] 
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
               />
-              <p className="text-xs fg-mono" style={{ color: 'var(--color-muted)' }}>
+              <p className="text-meta fg-muted">
                 AI draft — check the facts. Saving adds it to this booking’s arrival packet only.
               </p>
               <div className="flex gap-2 flex-wrap">

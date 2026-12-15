@@ -75,7 +75,7 @@ export async function createOneshotTask(
     roles: ['cleaner'],
     excludeUserId: profile.id,
     kind: 'task',
-    title: priority === 'urgent' ? '⚠ Urgent task' : 'New task',
+    title: priority === 'urgent' ? 'Urgent task' : 'New task',
     body: preview,
     url: '/housekeeping',
     tag: `oneshot-${row.id}`,
@@ -186,7 +186,7 @@ export async function restoreOneshotTask(snapshot: {
     status: 'pending',
     created_at: snapshot.created_at,
     created_by: profile.id, // best-effort; original creator may differ
-  } as any)
+  })
   if (error) {
     if ((error.message ?? '').toLowerCase().includes('duplicate')) {
       // Already restored — treat as success

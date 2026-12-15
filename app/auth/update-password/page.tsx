@@ -83,19 +83,17 @@ export default function UpdatePasswordPage() {
         <div className="fg-card p-6">
           {!authChecked ? (
             <p
-              className="text-sm fg-mono"
-              style={{ color: 'var(--color-muted)' }}
+              className="text-small fg-muted"
             >
               Loading…
             </p>
           ) : !authedAs ? (
-            <div className="text-sm" style={{ color: 'var(--color-ink)' }}>
+            <div className="text-sm fg-ink">
               <p className="mb-3">
                 The reset link is invalid or has expired.
               </p>
               <p
-                className="fg-mono text-xs"
-                style={{ color: 'var(--color-muted)' }}
+                className="text-meta fg-muted"
               >
                 Ask an admin to send a new reset email, then click the
                 fresh link.
@@ -112,8 +110,7 @@ export default function UpdatePasswordPage() {
           ) : (
             <form onSubmit={handleSubmit}>
               <p
-                className="text-sm fg-mono mb-4"
-                style={{ color: 'var(--color-muted)' }}
+                className="text-small mb-4 fg-muted"
               >
                 You're updating the password for{' '}
                 <strong style={{ color: 'var(--color-ink)' }}>
@@ -140,8 +137,7 @@ export default function UpdatePasswordPage() {
                   disabled={busy}
                 />
                 <p
-                  className="text-xs fg-mono mt-1"
-                  style={{ color: 'var(--color-muted)' }}
+                  className="text-meta mt-1 fg-muted"
                 >
                   At least 8 characters.
                 </p>

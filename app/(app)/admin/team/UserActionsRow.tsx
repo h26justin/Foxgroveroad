@@ -46,8 +46,7 @@ export default function UserActionsRow({
       <form action={sendPasswordReset} className="flex items-center gap-2">
         <input type="hidden" name="profile_id" value={profileId} />
         <span
-          className="text-xs fg-mono"
-          style={{ color: 'var(--color-muted)' }}
+          className="text-meta fg-muted"
         >
           Send password reset email to {email ?? fullName}?
         </span>
@@ -71,8 +70,7 @@ export default function UserActionsRow({
       <form action={sendMagicLink} className="flex items-center gap-2">
         <input type="hidden" name="profile_id" value={profileId} />
         <span
-          className="text-xs fg-mono"
-          style={{ color: 'var(--color-muted)' }}
+          className="text-meta fg-muted"
         >
           Send fresh login link to {email ?? fullName}?
         </span>
@@ -97,7 +95,7 @@ export default function UserActionsRow({
         <input type="hidden" name="profile_id" value={profileId} />
         <input type="hidden" name="should_ban" value="true" />
         <span
-          className="text-xs fg-mono"
+          className="text-meta"
           style={{ color: 'var(--color-red)' }}
         >
           Disable {fullName}'s account? They won't be able to sign in.
@@ -127,8 +125,7 @@ export default function UserActionsRow({
         <input type="hidden" name="profile_id" value={profileId} />
         <input type="hidden" name="should_ban" value="false" />
         <span
-          className="text-xs fg-mono"
-          style={{ color: 'var(--color-muted)' }}
+          className="text-meta fg-muted"
         >
           Re-enable {fullName}'s account?
         </span>
@@ -155,8 +152,7 @@ export default function UserActionsRow({
       >
         <input type="hidden" name="profile_id" value={profileId} />
         <span
-          className="text-xs fg-mono"
-          style={{ color: 'var(--color-muted)' }}
+          className="text-meta fg-muted"
         >
           New email for {fullName}:
         </span>
@@ -195,7 +191,7 @@ export default function UserActionsRow({
       >
         <input type="hidden" name="profile_id" value={profileId} />
         <span
-          className="text-xs fg-mono"
+          className="text-meta"
           style={{ color: 'var(--color-red)' }}
         >
           Type <strong>{fullName}</strong> to confirm:

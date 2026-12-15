@@ -54,7 +54,7 @@ export async function recomputeLinenFromBeds(): Promise<{
   type ItemKey = { room_id: string; item_type: string; size: string | null }
   const computed: (ItemKey & { expected_count: number })[] = []
 
-  for (const room of (rooms ?? []) as any[]) {
+  for (const room of (rooms ?? []) as unknown as { id: string; beds: { bed_type: string }[] | null }[]) {
     const beds = (room.beds ?? []) as { bed_type: string }[]
     if (beds.length === 0) continue
 
@@ -135,7 +135,7 @@ export async function recomputeLinenFromBeds(): Promise<{
           updated_at: new Date().toISOString(),
           updated_by: profile.id,
         })
-        .eq('id', (existing as any).id)
+        .eq('id', (existing as { id: string }).id)
       if (error) return { error: error.message }
       updated++
     } else {
@@ -179,7 +179,7 @@ export async function updateLinenCount(
 
   if (readErr || !row) return { error: readErr?.message ?? 'Not found' }
 
-  const currentVal = (row as any)[field] as number
+  const currentVal = (row as unknown as Record<string, number>)[field]
   const newVal = Math.max(0, currentVal + delta)
 
   const { error: writeErr } = await supabase

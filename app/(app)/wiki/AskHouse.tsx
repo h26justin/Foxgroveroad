@@ -28,8 +28,7 @@ export function AskHouse() {
     <section className="fg-card p-4 mb-6" aria-labelledby="ask-house-heading">
       <h2
         id="ask-house-heading"
-        className="text-lg mb-2"
-        style={{ fontFamily: 'var(--font-serif)', color: 'var(--color-ink)' }}
+        className="fg-section-title"
       >
         Ask the house
       </h2>
@@ -53,22 +52,22 @@ export function AskHouse() {
 
       <div aria-live="polite">
         {pending && (
-          <p className="text-sm mt-3" style={{ color: 'var(--color-muted)' }}>
+          <p className="text-sm mt-3 fg-muted">
             Looking through the house info…
           </p>
         )}
         {!pending && result && !result.ok && (
-          <p className="text-sm mt-3" style={{ color: 'var(--color-red)' }}>
+          <p className="text-small mt-3 fg-tone-red" role="alert">
             {result.error}
           </p>
         )}
         {!pending && result?.ok && (
           <div className="mt-3">
-            <p className="text-sm" style={{ whiteSpace: 'pre-wrap', color: 'var(--color-ink)' }}>
+            <p className="text-small whitespace-pre-wrap fg-ink">
               {result.answer}
             </p>
             {result.sources.length > 0 && (
-              <p className="text-xs mt-2" style={{ color: 'var(--color-muted)' }}>
+              <p className="text-xs mt-2 fg-muted">
                 From:{' '}
                 {result.sources.map((s, i) => (
                   <span key={s.slug}>
@@ -80,7 +79,7 @@ export function AskHouse() {
                 ))}
               </p>
             )}
-            <p className="text-xs mt-2 fg-mono" style={{ color: 'var(--color-muted)' }}>
+            <p className="text-meta mt-2 fg-muted">
               AI answer — check the page before relying on it.
             </p>
           </div>

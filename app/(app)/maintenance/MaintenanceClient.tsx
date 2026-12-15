@@ -158,11 +158,11 @@ export default function MaintenanceClient({
                       style={sec.key === 'overdue' ? { borderLeft: '4px solid var(--color-red)' } : undefined}
                     >
                       <div className="flex-1 min-w-0">
-                        <div className="text-sm font-medium flex items-center gap-2 flex-wrap" style={{ color: 'var(--color-ink)' }}>
+                        <div className="text-sm font-medium flex items-center gap-2 flex-wrap fg-ink">
                           {it.name}
                           {it.category && <span className="fg-pill fg-pill-muted text-xs">{it.category}</span>}
                         </div>
-                        <div className="text-xs fg-mono mt-1 flex flex-wrap gap-x-3 gap-y-1" style={{ color: 'var(--color-muted)' }}>
+                        <div className="text-meta mt-1 flex flex-wrap gap-x-3 gap-y-1 fg-muted">
                           <span style={{ color: sec.key === 'overdue' ? 'var(--color-red)' : undefined }}>{dueText(it.next_due_on, today)}</span>
                           <span>{frequencyLabel(it.frequency_months)}</span>
                           <span>{it.last_done_on ? `Last done ${fmtDate(it.last_done_on)}` : 'Never recorded'}</span>
@@ -182,7 +182,7 @@ export default function MaintenanceClient({
                           )}
                         </div>
                         {it.notes && (
-                          <p className="text-xs mt-1" style={{ color: 'var(--color-ink)' }}>
+                          <p className="text-xs mt-1 fg-ink">
                             {it.notes}
                           </p>
                         )}
@@ -324,7 +324,7 @@ function ItemDialog({
             <input id="m-next" name="next_due_on" type="date" defaultValue={item?.next_due_on ?? ''} className="fg-input" aria-describedby="m-next-help" />
           </div>
         </div>
-        <p id="m-next-help" className="fg-helptext text-xs" style={{ color: 'var(--color-muted)' }}>
+        <p id="m-next-help" className="fg-helptext text-xs fg-muted">
           With a last-done date and a frequency, the next due date is worked out for you.
         </p>
         <div>

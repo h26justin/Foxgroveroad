@@ -48,16 +48,14 @@ export default async function AwaitingApprovalPage() {
             Awaiting approval
           </h1>
           <p
-            className="text-sm fg-mono mb-4"
-            style={{ color: 'var(--color-ink)' }}
+            className="text-small mb-4 fg-ink"
           >
             Thanks for signing up, {profile.full_name?.split(' ')[0] ?? 'there'}.
             An admin needs to approve your account before you can access the
             house calendar and bookings.
           </p>
           <p
-            className="text-sm fg-mono mb-6"
-            style={{ color: 'var(--color-muted)' }}
+            className="text-small mb-6 fg-muted"
           >
             You'll get an email once you're in — just sign back in any time
             and you'll be let through.

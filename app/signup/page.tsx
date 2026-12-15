@@ -24,7 +24,7 @@ export default async function SignupPage({
             style={{ display: 'block' }}
           />
           <p
-            className="fg-mono mt-3 text-[11px] font-semibold tracking-wider"
+            className="mt-3 text-label font-semibold tracking-wider"
             style={{ color: '#8A6A00' }}
           >
             ✨ Welcome — set up your account
@@ -47,7 +47,7 @@ export default async function SignupPage({
             />
             <h2 className="text-xl font-bold">Create your account</h2>
           </div>
-          <p className="fg-mono mb-6 text-xs text-[color:var(--color-muted)]">
+          <p className="mb-6 text-meta text-[color:var(--color-muted)]">
             You'll be able to request rooms and see who's staying.
           </p>
 
@@ -100,7 +100,7 @@ export default async function SignupPage({
           </form>
         </div>
 
-        <p className="fg-mono mt-5 text-center text-xs text-[color:var(--color-muted)]">
+        <p className="mt-5 text-center text-meta text-[color:var(--color-muted)]">
           Already have an account?{' '}
           <Link
             href="/login"

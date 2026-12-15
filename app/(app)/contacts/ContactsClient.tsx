@@ -84,8 +84,7 @@ export default function ContactsClient({
             Contacts
           </h1>
           <p
-            className="text-sm fg-mono"
-            style={{ color: 'var(--color-muted)' }}
+            className="text-small fg-muted"
           >
             Plumber, electrician, neighbour — the people you'll want at
             9pm when something breaks.
@@ -150,8 +149,7 @@ export default function ContactsClient({
 
       {filtered.length === 0 ? (
         <div
-          className="fg-card p-8 text-center"
-          style={{ color: 'var(--color-muted)' }}
+          className="fg-card p-8 text-center fg-muted"
         >
           {contacts.length === 0
             ? isAdmin
@@ -249,14 +247,12 @@ function ContactCard({
               )}
             </div>
             <div
-              className="text-xs fg-mono"
-              style={{ color: 'var(--color-muted)' }}
+              className="text-meta fg-muted"
             >
               {kindLabel}
             </div>
             <div
-              className="mt-2 flex flex-col gap-1 text-sm"
-              style={{ color: 'var(--color-ink)' }}
+              className="mt-2 flex flex-col gap-1 text-sm fg-ink"
             >
               {contact.phone && (
                 <a
@@ -278,8 +274,7 @@ function ContactCard({
               )}
               {contact.notes && (
                 <div
-                  className="text-sm mt-1 italic"
-                  style={{ color: 'var(--color-muted)' }}
+                  className="text-sm mt-1 italic fg-muted"
                 >
                   {contact.notes}
                 </div>

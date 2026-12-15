@@ -132,8 +132,7 @@ export default async function GuestDetailPage({
       <div className="mb-4">
         <Link
           href="/admin/guests"
-          className="text-xs fg-mono inline-flex items-center gap-1"
-          style={{ color: 'var(--color-muted)' }}
+          className="text-meta inline-flex items-center gap-1 fg-muted"
         >
           ← All guests
         </Link>

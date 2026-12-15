@@ -71,3 +71,26 @@ export function relativeFromToday(iso: string): string {
   if (days > 0) return `in ${Math.round(days / 30)} months`
   return `${Math.round(-days / 30)} months ago`
 }
+
+/**
+ * Add `days` (may be negative) to a YYYY-MM-DD date.
+ *
+ * Pure UTC arithmetic: parsing as local midnight and then formatting via
+ * toISOString() shifts the result back a day in timezones east of UTC
+ * (BST/CEST) — the v45 calendar bug. Keep everything in UTC instead.
+ */
+export function addDaysISO(iso: string, days: number): string {
+  const d = new Date(iso + 'T00:00:00Z')
+  d.setUTCDate(d.getUTCDate() + days)
+  return d.toISOString().slice(0, 10)
+}
+
+/**
+ * Whole days from `from` to `to` (YYYY-MM-DD), computed in UTC so a DST
+ * change in between can never produce a 23h/25h fractional day.
+ */
+export function diffDaysISO(from: string, to: string): number {
+  const a = Date.parse(from + 'T00:00:00Z')
+  const b = Date.parse(to + 'T00:00:00Z')
+  return Math.round((b - a) / 86400000)
+}

@@ -74,7 +74,7 @@ export default async function AdminTaskEditPage({
   if (!task) {
     return (
       <div className="fg-card p-8 text-center">
-        <p className="text-sm" style={{ color: 'var(--color-muted)' }}>
+        <p className="text-sm fg-muted">
           Task not found.{' '}
           <Link
             href={`/admin/rooms/${roomId}`}
@@ -114,8 +114,7 @@ export default async function AdminTaskEditPage({
       <div className="mb-6">
         <Link
           href={`/admin/rooms/${roomId}`}
-          className="text-xs fg-mono inline-flex items-center gap-1 mb-3"
-          style={{ color: 'var(--color-muted)' }}
+          className="text-meta inline-flex items-center gap-1 mb-3 fg-muted"
         >
           ← {currentRoom?.name ?? 'Back to room'}
         </Link>
@@ -132,8 +131,7 @@ export default async function AdminTaskEditPage({
           </h1>
         </div>
         <p
-          className="text-sm fg-mono mt-1"
-          style={{ color: 'var(--color-muted)' }}
+          className="text-small mt-1 fg-muted"
         >
           {task.name}
         </p>

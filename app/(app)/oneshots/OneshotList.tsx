@@ -4,7 +4,8 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { completeOneshotTask, deleteOneshotTask, restoreOneshotTask } from './actions'
 import AttachmentGallery from '../attachments/AttachmentGallery'
-import Toast from '../_toast'
+import { Check, MapPin, Trash2, TriangleAlert } from 'lucide-react'
+import { Button, Icon, useToast } from '@/components/ui'
 import type { AttachmentWithUrl } from '@/lib/attachments'
 
 export type OneshotTask = {
@@ -38,7 +39,7 @@ export default function OneshotList({
   // v43: track tasks we've optimistically removed so the UI hides them
   // even before router.refresh fires.
   const [removed, setRemoved] = useState<Set<string>>(new Set())
-  const [toast, setToast] = useState<{ message: string; undo?: () => void } | null>(null)
+  const toast = useToast()
 
   const visibleTasks = tasks.filter((t) => !removed.has(t.id))
   if (visibleTasks.length === 0) return null
@@ -80,10 +81,8 @@ export default function OneshotList({
         setError(r.error)
         return
       }
-      setToast({
-        message: `Deleted task`,
-        undo: () => {
-          setToast(null)
+      toast.success('Task deleted', {
+        onUndo: () => {
           startTransition(async () => {
             const restoreRes = await restoreOneshotTask(snapshot)
             if (restoreRes.error) {
@@ -103,73 +102,40 @@ export default function OneshotList({
   }
 
   return (
-    <section className="mb-8">
-      <h2 className="fg-section-label mb-3">
-        One-off tasks ({tasks.length})
+    <section className="mb-8" aria-labelledby="oneshots-heading">
+      <h2 id="oneshots-heading" className="fg-section-title">
+        <span>One-off tasks</span>
+        <span className="fg-section-title-meta">{tasks.length}</span>
       </h2>
 
-      {error && <div className="fg-msg-error mb-3">{error}</div>}
+      {error && (
+        <div className="fg-msg-error mb-3" role="alert">
+          {error}
+        </div>
+      )}
 
       <div className="space-y-2">
         {visibleTasks.map((t) => {
           const isUrgent = t.priority === 'urgent'
           const isWorking = busy === t.id
           return (
-            <div
-              key={t.id}
-              className="fg-card p-4"
-              style={
-                isUrgent
-                  ? {
-                      borderLeftWidth: 4,
-                      borderLeftStyle: 'solid',
-                      borderLeftColor: 'var(--color-red)',
-                    }
-                  : undefined
-              }
-            >
+            <div key={t.id} className={`fg-card p-4${isUrgent ? ' fg-card-accent-red' : ''}`}>
               <div className="flex items-start justify-between gap-3 flex-wrap">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1 flex-wrap">
                     {isUrgent && (
-                      <span
-                        className="fg-pill text-xs"
-                        style={{
-                          background: 'var(--color-red)',
-                          color: 'white',
-                          fontWeight: 600,
-                        }}
-                      >
-                        ⚠ Urgent
+                      <span className="fg-pill fg-pill-solid-red">
+                        <Icon icon={TriangleAlert} size={12} />
+                        Urgent
                       </span>
                     )}
-                    {t.room_name && (
-                      <span
-                        className="text-xs fg-mono"
-                        style={{ color: 'var(--color-muted)' }}
-                      >
-                        🛏 {t.room_name}
-                      </span>
-                    )}
-                    {!t.room_name && (
-                      <span
-                        className="text-xs fg-mono"
-                        style={{ color: 'var(--color-muted)' }}
-                      >
-                        General
-                      </span>
-                    )}
+                    <span className="text-meta fg-muted inline-flex items-center gap-1">
+                      <Icon icon={MapPin} size={12} />
+                      {t.room_name ?? 'General'}
+                    </span>
                   </div>
-                  <p
-                    className="text-sm whitespace-pre-wrap"
-                    style={{ color: 'var(--color-ink)' }}
-                  >
-                    {t.description}
-                  </p>
-                  <div
-                    className="text-xs fg-mono mt-2"
-                    style={{ color: 'var(--color-muted)' }}
-                  >
+                  <p className="text-body whitespace-pre-wrap break-words fg-ink">{t.description}</p>
+                  <div className="text-meta mt-2 fg-muted">
                     Posted by {t.created_by_name} ·{' '}
                     {new Date(t.created_at).toLocaleDateString('en-GB', {
                       day: 'numeric',
@@ -179,53 +145,38 @@ export default function OneshotList({
                 </div>
 
                 <div className="flex flex-col gap-2 shrink-0">
-                  <button
-                    type="button"
+                  <Button
+                    variant="gold"
+                    size="sm"
                     onClick={() => handleComplete(t.id)}
-                    disabled={isWorking}
-                    className="fg-btn-gold text-xs"
-                    style={{ width: 'auto', padding: '8px 14px' }}
+                    loading={isWorking}
+                    icon={<Icon icon={Check} size={16} />}
                   >
-                    {isWorking ? '…' : '✓ Mark done'}
-                  </button>
+                    Mark done
+                  </Button>
                   {isAdmin && (
-                    <button
-                      type="button"
+                    <Button
+                      variant="subtle"
+                      size="sm"
                       onClick={() => handleDelete(t)}
                       disabled={isWorking}
-                      className="fg-btn-ghost text-xs"
-                      style={{
-                        width: 'auto',
-                        padding: '4px 10px',
-                        color: 'var(--color-muted)',
-                      }}
+                      icon={<Icon icon={Trash2} size={16} />}
                     >
                       Delete
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>
 
               {t.photos.length > 0 && (
                 <div className="mt-3">
-                  <AttachmentGallery
-                    attachments={t.photos}
-                    currentUserId={currentUserId}
-                    isAdmin={isAdmin}
-                  />
+                  <AttachmentGallery attachments={t.photos} currentUserId={currentUserId} isAdmin={isAdmin} />
                 </div>
               )}
             </div>
           )
         })}
       </div>
-      {toast && (
-        <Toast
-          message={toast.message}
-          onUndo={toast.undo}
-          onDismiss={() => setToast(null)}
-        />
-      )}
     </section>
   )
 }

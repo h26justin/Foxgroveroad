@@ -101,8 +101,7 @@ export default function AddGuestButton({
         <div className="fg-modal-body">
           {error && <div className="fg-msg-error mb-3">{error}</div>}
           <p
-            className="text-xs fg-mono mb-4"
-            style={{ color: 'var(--color-muted)' }}
+            className="text-meta mb-4 fg-muted"
           >
             A guest is anyone who stays — they don&apos;t need an account.
             You can also link to an existing account if they have one.
@@ -141,8 +140,7 @@ export default function AddGuestButton({
                 ))}
               </select>
               <div
-                className="text-xs fg-mono mt-1"
-                style={{ color: 'var(--color-muted)' }}
+                className="text-meta mt-1 fg-muted"
               >
                 Only shown for accounts not yet linked. You can link
                 later from the guest&apos;s page.

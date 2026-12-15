@@ -45,8 +45,7 @@ export default async function PrearrivalTemplatesPage({
       <div className="mb-6">
         <Link
           href="/house"
-          className="text-xs fg-mono inline-flex items-center gap-1 mb-3"
-          style={{ color: 'var(--color-muted)' }}
+          className="text-meta inline-flex items-center gap-1 mb-3 fg-muted"
         >
           ← House
         </Link>
@@ -59,7 +58,7 @@ export default async function PrearrivalTemplatesPage({
         >
           Pre-arrival templates
         </h1>
-        <p className="text-sm fg-mono" style={{ color: 'var(--color-muted)' }}>
+        <p className="text-small fg-muted">
           Per-room checklist of things to verify before a guest arrives.
           Cleaners tick these off in the bedroom organiser.
         </p>
@@ -85,8 +84,7 @@ export default async function PrearrivalTemplatesPage({
 
               {roomTemplates.length === 0 ? (
                 <p
-                  className="text-xs fg-mono mb-3"
-                  style={{ color: 'var(--color-muted)' }}
+                  className="text-meta mb-3 fg-muted"
                 >
                   No checklist items yet.
                 </p>
@@ -98,7 +96,7 @@ export default async function PrearrivalTemplatesPage({
                       className="flex items-center justify-between gap-3 py-2 border-b"
                       style={{ borderColor: 'var(--color-warm)' }}
                     >
-                      <span className="text-sm fg-mono">{t.name}</span>
+                      <span className="text-small">{t.name}</span>
                       <form action={removeTemplate}>
                         <input
                           type="hidden"
@@ -107,7 +105,7 @@ export default async function PrearrivalTemplatesPage({
                         />
                         <button
                           type="submit"
-                          className="text-xs fg-mono"
+                          className="text-meta"
                           style={{ color: 'var(--color-red)' }}
                         >
                           Remove
@@ -143,7 +141,7 @@ export default async function PrearrivalTemplatesPage({
 
       {(rooms ?? []).length === 0 && (
         <div className="fg-card p-8 text-center">
-          <p className="text-sm" style={{ color: 'var(--color-muted)' }}>
+          <p className="text-sm fg-muted">
             No bedrooms yet.
           </p>
         </div>

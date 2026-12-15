@@ -67,8 +67,7 @@ export default async function HouseInfoPage({
       <div className="mb-8">
         <Link
           href="/admin/team"
-          className="text-sm fg-mono mb-2 inline-block"
-          style={{ color: 'var(--color-muted)' }}
+          className="text-small mb-2 inline-block fg-muted"
         >
           ← Back to admin
         </Link>
@@ -78,7 +77,7 @@ export default async function HouseInfoPage({
         >
           House info
         </h1>
-        <p className="text-sm fg-mono" style={{ color: 'var(--color-muted)' }}>
+        <p className="text-small fg-muted">
           Shown on the guest arrival packet (each approved booking gets a
           shareable URL with this info). Update once, applies to every
           future booking.
@@ -123,8 +122,7 @@ export default async function HouseInfoPage({
               )}
               {HINTS[key] && (
                 <p
-                  className="text-xs fg-mono mt-1"
-                  style={{ color: 'var(--color-muted)' }}
+                  className="text-meta mt-1 fg-muted"
                 >
                   {HINTS[key]}
                 </p>

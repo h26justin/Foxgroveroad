@@ -38,7 +38,7 @@ export default function AnnouncementBanner({ id, body, dismissible }: Props) {
         <span aria-hidden style={{ fontSize: 16, lineHeight: '1.3em' }}>
           📣
         </span>
-        <div className="flex-1" style={{ color: 'var(--color-ink)' }}>
+        <div className="flex-1 fg-ink">
           {body}
         </div>
         {dismissible && (
@@ -47,7 +47,7 @@ export default function AnnouncementBanner({ id, body, dismissible }: Props) {
             onClick={onDismiss}
             disabled={pending}
             aria-label="Dismiss announcement"
-            className="text-sm fg-mono"
+            className="text-small"
             style={{
               color: 'var(--color-muted)',
               // v44: 44x44 tap target — was 16x20.

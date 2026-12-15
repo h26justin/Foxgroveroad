@@ -174,8 +174,7 @@ export default function GuestDetailClient({
         </div>
         {guest.linked_profile?.phone && (
           <p
-            className="text-sm fg-mono"
-            style={{ color: 'var(--color-muted)' }}
+            className="text-small fg-muted"
           >
             📱 {guest.linked_profile.phone}
           </p>
@@ -192,15 +191,13 @@ export default function GuestDetailClient({
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
               <div
-                className="text-sm"
-                style={{ color: 'var(--color-ink)' }}
+                className="text-sm fg-ink"
               >
                 Linked to{' '}
                 <strong>{guest.linked_profile.full_name}</strong>
               </div>
               <div
-                className="text-xs fg-mono mt-1"
-                style={{ color: 'var(--color-muted)' }}
+                className="text-meta mt-1 fg-muted"
               >
                 Notes here apply when this person logs in to make
                 bookings, and stay history merges across both sources.
@@ -219,8 +216,7 @@ export default function GuestDetailClient({
         ) : linkingMode ? (
           <div className="space-y-3">
             <p
-              className="text-xs fg-mono"
-              style={{ color: 'var(--color-muted)' }}
+              className="text-meta fg-muted"
             >
               Link this guest to an account holder. Their stay history
               will merge.
@@ -263,8 +259,7 @@ export default function GuestDetailClient({
         ) : (
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <p
-              className="text-xs fg-mono"
-              style={{ color: 'var(--color-muted)' }}
+              className="text-meta fg-muted"
             >
               Not linked. They&apos;re a guest, not an account holder.
               Link them if they sign up later.
@@ -352,8 +347,7 @@ export default function GuestDetailClient({
             </button>
             {isDirty && !busy && (
               <span
-                className="text-xs fg-mono"
-                style={{ color: 'var(--color-muted)' }}
+                className="text-meta fg-muted"
               >
                 Unsaved changes
               </span>
@@ -369,8 +363,7 @@ export default function GuestDetailClient({
         {stays.length === 0 ? (
           <div className="fg-card p-6 text-center">
             <p
-              className="text-sm"
-              style={{ color: 'var(--color-muted)' }}
+              className="text-sm fg-muted"
             >
               No stays recorded yet.
             </p>
@@ -444,8 +437,7 @@ function StayRow({ stay }: { stay: Stay }) {
             })}
           </div>
           <div
-            className="text-xs fg-mono mt-1"
-            style={{ color: 'var(--color-muted)' }}
+            className="text-meta mt-1 fg-muted"
           >
             {nights} night{nights === 1 ? '' : 's'} ·{' '}
             {stay.source === 'as_requester'
@@ -454,8 +446,7 @@ function StayRow({ stay }: { stay: Stay }) {
           </div>
           {stay.notes && (
             <div
-              className="text-xs mt-2 italic"
-              style={{ color: 'var(--color-ink)' }}
+              className="text-xs mt-2 italic fg-ink"
             >
               &ldquo;{stay.notes}&rdquo;
             </div>
@@ -501,8 +492,7 @@ function NoteField({
         placeholder={hint}
       />
       <div
-        className="text-xs fg-mono mt-1 flex justify-between"
-        style={{ color: 'var(--color-muted)' }}
+        className="text-meta mt-1 flex justify-between fg-muted"
       >
         <span>{hint}</span>
         <span>

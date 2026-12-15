@@ -82,17 +82,15 @@ export default function FinishLoginPage() {
         <div className="fg-card p-6">
           {checking ? (
             <p
-              className="text-sm fg-mono"
-              style={{ color: 'var(--color-muted)' }}
+              className="text-small fg-muted"
             >
               One moment…
             </p>
           ) : (
-            <div className="text-sm" style={{ color: 'var(--color-ink)' }}>
+            <div className="text-sm fg-ink">
               <p className="mb-3">{errorMsg}</p>
               <p
-                className="fg-mono text-xs mb-4"
-                style={{ color: 'var(--color-muted)' }}
+                className="text-meta mb-4 fg-muted"
               >
                 Ask an admin to send a fresh login link, then click the new
                 one.

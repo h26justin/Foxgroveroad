@@ -81,7 +81,7 @@ export default async function AdminRoomsPage() {
         >
           Rooms
         </h1>
-        <p className="text-sm fg-mono" style={{ color: 'var(--color-muted)' }}>
+        <p className="text-small fg-muted">
           {totalRooms} room{totalRooms === 1 ? '' : 's'} ·{' '}
           {totalBedrooms} bedroom{totalBedrooms === 1 ? '' : 's'} ·{' '}
           {totalBeds} bed{totalBeds === 1 ? '' : 's'} ·{' '}
@@ -104,8 +104,7 @@ export default async function AdminRoomsPage() {
                 {floorLabel(floor)}
               </h2>
               <span
-                className="text-xs fg-mono"
-                style={{ color: 'var(--color-muted)' }}
+                className="text-meta fg-muted"
               >
                 {floorRooms.length} room{floorRooms.length === 1 ? '' : 's'}
               </span>
@@ -126,7 +125,7 @@ export default async function AdminRoomsPage() {
 
       {totalRooms === 0 && (
         <div className="fg-card p-8 text-center">
-          <p className="text-sm" style={{ color: 'var(--color-muted)' }}>
+          <p className="text-sm fg-muted">
             No rooms set up yet. Run the rooms migration in Supabase to seed
             the Foxgrove rooms.
           </p>
@@ -191,7 +190,7 @@ function RoomCard({
         </div>
         {room.is_owner_room && (
           <span
-            className="text-[10px] fg-mono uppercase shrink-0 ml-2"
+            className="text-label uppercase shrink-0 ml-2"
             style={{ color: 'var(--color-gold)' }}
           >
             owner only
@@ -201,31 +200,28 @@ function RoomCard({
 
       <div className="flex items-center gap-3 mt-2 flex-wrap">
         <span
-          className="text-xs fg-mono"
-          style={{ color: 'var(--color-muted)' }}
+          className="text-meta fg-muted"
         >
           {typeMeta.label}
         </span>
 
         {beds.length > 0 && (
           <span
-            className="text-xs fg-mono"
-            style={{ color: 'var(--color-muted)' }}
+            className="text-meta fg-muted"
           >
             · {beds.length} bed{beds.length === 1 ? '' : 's'}
           </span>
         )}
 
         <span
-          className="text-xs fg-mono"
-          style={{ color: 'var(--color-muted)' }}
+          className="text-meta fg-muted"
         >
           · {taskCount} task{taskCount === 1 ? '' : 's'}
         </span>
 
         {status && (
           <span
-            className="text-[10px] fg-mono uppercase ml-auto"
+            className="text-label uppercase ml-auto"
             style={{
               color: status.color,
               fontWeight: 600,
@@ -238,7 +234,7 @@ function RoomCard({
 
       {beds.length > 0 && (
         <div
-          className="text-[11px] fg-mono mt-2 pt-2 border-t"
+          className="text-label mt-2 pt-2 border-t"
           style={{
             color: 'var(--color-muted)',
             borderColor: 'var(--color-warm)',

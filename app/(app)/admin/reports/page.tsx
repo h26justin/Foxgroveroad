@@ -302,7 +302,7 @@ export default async function ReportsPage() {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="fg-card p-3" style={{ borderLeft: '4px solid var(--color-gold)' }}>
-      <div className="text-xs fg-mono" style={{ color: 'var(--color-muted)' }}>
+      <div className="text-meta fg-muted">
         {label}
       </div>
       <div className="text-2xl fg-num" style={{ fontFamily: 'var(--font-serif)', color: 'var(--color-ink)' }}>
@@ -319,7 +319,7 @@ function Report({ title, description, children }: { title: string; description: 
       <h2 id={id} className="text-xl mb-1" style={{ fontFamily: 'var(--font-serif)', color: 'var(--color-ink)' }}>
         {title}
       </h2>
-      <p className="text-xs mb-3" style={{ color: 'var(--color-muted)' }}>
+      <p className="text-xs mb-3 fg-muted">
         {description}
       </p>
       <div style={{ overflowX: 'auto' }}>
@@ -334,7 +334,7 @@ function Report({ title, description, children }: { title: string; description: 
 
 function Th({ children, align = 'left' }: { children: React.ReactNode; align?: 'left' | 'right' }) {
   return (
-    <th scope="col" className="fg-mono text-xs py-1 px-2 font-normal" style={{ textAlign: align, color: 'var(--color-muted)', whiteSpace: 'nowrap' }}>
+    <th scope="col" className="text-meta py-1 px-2 font-normal" style={{ textAlign: align, color: 'var(--color-muted)', whiteSpace: 'nowrap' }}>
       {children}
     </th>
   )
@@ -342,7 +342,7 @@ function Th({ children, align = 'left' }: { children: React.ReactNode; align?: '
 
 function RowHead({ children }: { children: React.ReactNode }) {
   return (
-    <th scope="row" className="py-1 px-2 font-normal fg-mono text-xs" style={{ textAlign: 'left', borderTop: '1px solid var(--color-warm)', whiteSpace: 'nowrap' }}>
+    <th scope="row" className="py-1 px-2 font-normal text-meta" style={{ textAlign: 'left', borderTop: '1px solid var(--color-warm)', whiteSpace: 'nowrap' }}>
       {children}
     </th>
   )

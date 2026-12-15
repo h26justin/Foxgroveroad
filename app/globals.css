@@ -2785,3 +2785,142 @@ main:focus { outline: none; }
   .fg-btn-gold:hover:not(:disabled),
   .fg-button:active:not(:disabled) { transform: none !important; }
 }
+
+/* =====================================================================
+   Stream G — small page-level utilities (design-system application)
+   ===================================================================== */
+.fg-section-title {
+  font-family: var(--font-serif);
+  font-size: var(--text-title);
+  color: var(--color-ink);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.fg-section-title-meta {
+  font-family: var(--font-sans);
+  font-size: var(--text-meta);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--color-muted);
+}
+.fg-muted { color: var(--color-muted); }
+.fg-ink { color: var(--color-ink); }
+.fg-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: currentColor;
+}
+.fg-tone-green { color: var(--color-green); }
+.fg-tone-amber { color: var(--color-amber); }
+.fg-tone-red   { color: var(--color-red); }
+.fg-tone-blue  { color: var(--color-blue); }
+.fg-tone-gold  { color: var(--color-gold-text); }
+.fg-card-accent-red   { border-left: 4px solid var(--color-red); }
+.fg-card-accent-amber { border-left: 4px solid var(--color-amber); }
+.fg-card-accent-blue  { border-left: 4px solid var(--color-blue); }
+.fg-card-accent-gold  { border-left: 4px solid var(--color-gold); }
+.fg-card-accent-green { border-left: 4px solid var(--color-green); }
+.fg-pill-solid-red { background: var(--color-red); color: var(--color-on-accent); }
+.fg-pill-solid-red::before { display: none; }
+/* Pill with a leading icon instead of the status dot */
+.fg-pill-icon::before { display: none; }
+
+/* Callout / inline banner */
+.fg-callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-control);
+  border-left: 4px solid var(--color-faint);
+  background: var(--color-neutral-soft);
+  color: var(--color-ink);
+  font-size: var(--text-small);
+  line-height: 1.45;
+}
+.fg-callout > .fg-icon { flex-shrink: 0; margin-top: 1px; }
+.fg-callout--info    { background: var(--color-info-soft);    border-left-color: var(--color-blue); }
+.fg-callout--info > .fg-icon { color: var(--color-blue); }
+.fg-callout--warn    { background: var(--color-warn-soft);    border-left-color: var(--color-amber); }
+.fg-callout--warn > .fg-icon { color: var(--color-amber); }
+.fg-callout--success { background: var(--color-success-soft); border-left-color: var(--color-green); }
+.fg-callout--success > .fg-icon { color: var(--color-green); }
+.fg-callout--danger  { background: var(--color-danger-soft);  border-left-color: var(--color-red); }
+.fg-callout--danger > .fg-icon { color: var(--color-red); }
+.fg-callout--gold    { background: var(--color-gold-tint);    border-left-color: var(--color-gold); }
+.fg-callout--gold > .fg-icon { color: var(--color-gold-text); }
+
+/* Stat tile (dashboard / reports) */
+.fg-stat {
+  display: block;
+  padding: 16px;
+  text-decoration: none;
+  color: inherit;
+}
+.fg-stat-value {
+  font-family: var(--font-serif);
+  font-size: var(--text-display);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.fg-stat-label {
+  margin-top: 4px;
+  font-size: var(--text-meta);
+  color: var(--color-muted);
+}
+
+/* Small round chip that holds an icon (contacts, room types, roles) */
+.fg-icon-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  flex-shrink: 0;
+  background: var(--color-gold-tint);
+  color: var(--color-gold-text);
+}
+.fg-icon-chip--sm { width: 28px; height: 28px; border-radius: 8px; }
+
+/* Inline text link inside body copy */
+.fg-link {
+  color: var(--color-blue);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.fg-link:hover { color: var(--color-ink); }
+
+/* Minimum 44px tap target for small icon buttons that are not <Button> */
+.fg-tap {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.fg-radio-row:has(input:checked) {
+  border-color: var(--color-gold);
+  background: var(--color-gold-tint);
+}
+.fg-radio-row--top { align-items: flex-start; }
+.fg-radio-row input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--color-gold);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+/* Linen counters: keep the compact look but give the ± buttons a 44px hit area */
+.fg-counter-btn { position: relative; }
+.fg-counter-btn::after { content: ''; position: absolute; inset: -8px; }
+.fg-counter-label { font-family: var(--font-sans); }
+.fg-room-chevron:has(> .fg-icon) { width: 16px; display: inline-flex; align-items: center; justify-content: center; }

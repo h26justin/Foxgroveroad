@@ -23,7 +23,7 @@ export default async function LoginPage({
             className="mx-auto"
             style={{ display: 'block' }}
           />
-          <p className="fg-mono mt-3 text-xs text-[color:var(--color-muted)]">
+          <p className="mt-3 text-meta text-[color:var(--color-muted)]">
             House operations
           </p>
         </div>
@@ -38,7 +38,7 @@ export default async function LoginPage({
             />
             <h2 className="text-xl font-bold">Sign in to your account</h2>
           </div>
-          <p className="fg-mono mb-6 text-xs text-[color:var(--color-muted)]">
+          <p className="mb-6 text-meta text-[color:var(--color-muted)]">
             Welcome back.
           </p>
 
@@ -85,7 +85,7 @@ export default async function LoginPage({
           </form>
         </div>
 
-        <p className="fg-mono mt-5 text-center text-xs text-[color:var(--color-muted)]">
+        <p className="mt-5 text-center text-meta text-[color:var(--color-muted)]">
           New here?{' '}
           <Link
             href="/signup"

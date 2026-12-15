@@ -124,8 +124,7 @@ export default async function GuestsIndexPage() {
             Guests
           </h1>
           <p
-            className="text-sm fg-mono"
-            style={{ color: 'var(--color-muted)' }}
+            className="text-small fg-muted"
           >
             Notes and stay history for everyone who stays at the house.
             Add anyone — they don&apos;t need an account.
@@ -136,7 +135,7 @@ export default async function GuestsIndexPage() {
 
       {guests.length === 0 ? (
         <div className="fg-card p-8 text-center">
-          <p className="text-sm" style={{ color: 'var(--color-muted)' }}>
+          <p className="text-sm fg-muted">
             No guests recorded yet. Click &ldquo;+ Add guest&rdquo; to add the
             first one.
           </p>
@@ -188,8 +187,7 @@ export default async function GuestsIndexPage() {
                       )}
                       {!hasAnyNotes(g) && (
                         <span
-                          className="text-xs fg-mono"
-                          style={{ color: 'var(--color-muted)' }}
+                          className="text-meta fg-muted"
                         >
                           no notes yet
                         </span>
@@ -197,15 +195,13 @@ export default async function GuestsIndexPage() {
                     </div>
                     {flags.length > 0 && (
                       <div
-                        className="text-xs fg-mono mt-1"
-                        style={{ color: 'var(--color-muted)' }}
+                        className="text-meta mt-1 fg-muted"
                       >
                         {flags.join(' · ')}
                       </div>
                     )}
                     <div
-                      className="text-xs fg-mono mt-1"
-                      style={{ color: 'var(--color-muted)' }}
+                      className="text-meta mt-1 fg-muted"
                     >
                       {s.total} stay{s.total === 1 ? '' : 's'}
                       {s.upcoming > 0 && ` · ${s.upcoming} upcoming`}
@@ -220,8 +216,7 @@ export default async function GuestsIndexPage() {
                     </div>
                   </div>
                   <span
-                    className="text-xs fg-mono"
-                    style={{ color: 'var(--color-muted)' }}
+                    className="text-meta fg-muted"
                   >
                     →
                   </span>

@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { Info, Plus, X } from 'lucide-react'
+import { Button, Icon, SubmitButton } from '@/components/ui'
 import { createBookingRequest } from './actions'
 import { checkAvailability, type AvailabilityResult } from './availability'
 
@@ -59,29 +61,29 @@ export default function RequestForm({
   const [checkIn, setCheckIn] = useState<string>(today)
   const [checkOut, setCheckOut] = useState<string>(tomorrow)
 
-  const [availability, setAvailability] = useState<AvailabilityResult | null>(null)
-  const [availabilityLoading, setAvailabilityLoading] = useState(false)
+  // Availability result is keyed by the date range it was fetched for,
+  // so "loading" is derived (no setState inside the effect body).
+  const rangeKey = checkIn && checkOut && checkIn < checkOut ? `${checkIn}|${checkOut}` : null
+  const [fetched, setFetched] = useState<{ key: string; result: AvailabilityResult | null } | null>(null)
 
   // Debounced availability check whenever the date range changes.
   useEffect(() => {
-    if (!checkIn || !checkOut || checkIn >= checkOut) {
-      setAvailability(null)
-      return
-    }
-    setAvailabilityLoading(true)
+    if (!rangeKey) return
+    const [ci, co] = rangeKey.split('|')
     let cancelled = false
     const handle = setTimeout(async () => {
-      const res = await checkAvailability(checkIn, checkOut)
+      const res = await checkAvailability(ci, co)
       if (cancelled) return
-      setAvailabilityLoading(false)
-      if (res.ok) setAvailability(res.data)
-      else setAvailability(null)
+      setFetched({ key: rangeKey, result: res.ok ? res.data : null })
     }, 400)
     return () => {
       cancelled = true
       clearTimeout(handle)
     }
-  }, [checkIn, checkOut])
+  }, [rangeKey])
+
+  const availabilityLoading = rangeKey !== null && fetched?.key !== rangeKey
+  const availability = rangeKey ? (fetched?.result ?? null) : null
 
   // Auto-sync adults count when sharing mode changes between solo/sharing/separate
   // (only adjust the obvious cases — leave it alone if user typed something else)
@@ -185,8 +187,8 @@ export default function RequestForm({
 
       {/* Adults */}
       <div>
-        <label className="fg-label">Adults</label>
-        <div className="space-y-2">
+        <span className="fg-label" id="adults-label">Adults</span>
+        <div className="space-y-2" role="radiogroup" aria-labelledby="adults-label">
           {(['solo', 'sharing', 'separate'] as const).map((opt) => (
             <label
               key={opt}
@@ -214,10 +216,7 @@ export default function RequestForm({
 
         {/* Larger groups can override */}
         <details className="mt-3">
-          <summary
-            className="text-xs fg-mono cursor-pointer"
-            style={{ color: 'var(--color-muted)' }}
-          >
+          <summary className="text-small fg-muted cursor-pointer py-2">
             More than 2 adults?
           </summary>
           <div className="mt-2">
@@ -234,11 +233,8 @@ export default function RequestForm({
               className="fg-input"
               style={{ maxWidth: 120 }}
             />
-            <p
-              className="text-xs fg-mono mt-1"
-              style={{ color: 'var(--color-muted)' }}
-            >
-              We'll work out bed arrangements with you for larger groups.
+            <p className="fg-helptext">
+              We&rsquo;ll work out bed arrangements with you for larger groups.
             </p>
           </div>
         </details>
@@ -247,25 +243,17 @@ export default function RequestForm({
       {/* Children */}
       <div>
         <div className="flex items-center justify-between mb-2">
-          <label className="fg-label" style={{ marginBottom: 0 }}>
+          <span className="fg-label" style={{ marginBottom: 0 }}>
             Children {children.length > 0 && `(${children.length})`}
-          </label>
-          <button
-            type="button"
-            onClick={addChild}
-            className="fg-btn-ghost text-xs"
-            style={{ width: 'auto', padding: '6px 12px', minHeight: 0 }}
-          >
-            + Add child
-          </button>
+          </span>
+          <Button variant="ghost" size="sm" onClick={addChild} icon={<Icon icon={Plus} size={16} />}>
+            Add child
+          </Button>
         </div>
 
         {children.length === 0 && (
-          <p
-            className="text-xs fg-mono"
-            style={{ color: 'var(--color-muted)' }}
-          >
-            No children. Tap + Add child if you're bringing any.
+          <p className="text-small fg-muted">
+            No children. Tap Add child if you&rsquo;re bringing any.
           </p>
         )}
 
@@ -273,27 +261,25 @@ export default function RequestForm({
           {children.map((c, i) => (
             <div key={c.uiId} className="fg-child-row">
               <div className="fg-child-row-head">
-                <span
-                  className="fg-section-label"
-                  style={{ color: 'var(--color-muted)' }}
-                >
-                  Child {i + 1}
-                </span>
-                <button
-                  type="button"
+                <span className="fg-section-label">Child {i + 1}</span>
+                <Button
+                  variant="subtle"
+                  size="sm"
                   onClick={() => removeChild(c.uiId)}
-                  className="text-xs fg-mono"
-                  style={{ color: 'var(--color-red)' }}
                   aria-label={`Remove child ${i + 1}`}
+                  icon={<Icon icon={X} size={16} />}
                 >
                   Remove
-                </button>
+                </Button>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="fg-label">Age</label>
+                  <label className="fg-label" htmlFor={`child-age-${c.uiId}`}>
+                    Age
+                  </label>
                   <select
+                    id={`child-age-${c.uiId}`}
                     className="fg-input"
                     value={c.age_band}
                     onChange={(e) =>
@@ -308,8 +294,11 @@ export default function RequestForm({
                   </select>
                 </div>
                 <div>
-                  <label className="fg-label">Sleeping</label>
+                  <label className="fg-label" htmlFor={`child-sleep-${c.uiId}`}>
+                    Sleeping
+                  </label>
                   <select
+                    id={`child-sleep-${c.uiId}`}
                     className="fg-input"
                     value={c.sleep_arrangement}
                     onChange={(e) =>
@@ -328,11 +317,9 @@ export default function RequestForm({
               </div>
 
               {c.sleep_arrangement === 'cot' && (
-                <p
-                  className="text-xs fg-mono mt-2"
-                  style={{ color: 'var(--color-amber)' }}
-                >
-                  💡 Foxgrove Road doesn't supply cots — please bring a travel cot.
+                <p className="text-meta fg-tone-amber mt-2 flex items-center gap-1.5">
+                  <Icon icon={Info} size={14} />
+                  Foxgrove Road doesn&rsquo;t supply cots — please bring a travel cot.
                 </p>
               )}
             </div>
@@ -343,7 +330,7 @@ export default function RequestForm({
       {/* Notes */}
       <div>
         <label htmlFor="notes" className="fg-label">
-          Notes <span style={{ color: 'var(--color-muted)' }}>(optional)</span>
+          Notes <span className="fg-muted">(optional)</span>
         </label>
         <textarea
           id="notes"
@@ -357,12 +344,10 @@ export default function RequestForm({
 
       {/* Submit */}
       <div className="flex items-center gap-3 pt-2">
-        <button type="submit" className="fg-btn-primary">
-          Submit request
-        </button>
-        <a href="/bookings" className="fg-btn-ghost">
+        <SubmitButton>Submit request</SubmitButton>
+        <Button href="/bookings" variant="ghost">
           Cancel
-        </a>
+        </Button>
       </div>
     </form>
   )
@@ -377,21 +362,15 @@ function AvailabilityIndicator({
 }) {
   if (loading && !result) {
     return (
-      <div
-        className="text-xs fg-mono"
-        style={{ color: 'var(--color-muted)' }}
-      >
+      <div className="text-small fg-muted" role="status">
         Checking availability…
       </div>
     )
   }
   if (!result) return null
 
-  const palette = {
-    green: { dot: '#16a34a', bg: 'rgba(22, 163, 74, 0.08)' },
-    yellow: { dot: '#d97706', bg: 'rgba(217, 119, 6, 0.08)' },
-    red: { dot: '#dc2626', bg: 'rgba(220, 38, 38, 0.08)' },
-  }[result.level]
+  const tone = { green: 'success', yellow: 'warn', red: 'danger' }[result.level]
+  const dot = { green: 'fg-tone-green', yellow: 'fg-tone-amber', red: 'fg-tone-red' }[result.level]
 
   const label = (() => {
     if (result.level === 'green') return 'Likely available — no bedrooms booked for these dates.'
@@ -403,22 +382,8 @@ function AvailabilityIndicator({
   })()
 
   return (
-    <div
-      className="text-sm flex items-center gap-2 rounded px-3 py-2"
-      style={{ background: palette.bg, color: 'var(--color-ink)' }}
-      role="status"
-      aria-live="polite"
-    >
-      <span
-        aria-hidden
-        style={{
-          width: 8,
-          height: 8,
-          borderRadius: 999,
-          background: palette.dot,
-          flexShrink: 0,
-        }}
-      />
+    <div className={`fg-callout fg-callout--${tone} items-center`} role="status" aria-live="polite">
+      <span aria-hidden className={`fg-dot ${dot}`} style={{ width: 8, height: 8 }} />
       <span>{label}</span>
     </div>
   )

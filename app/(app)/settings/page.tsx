@@ -6,6 +6,7 @@ import { updateProfile, updateAccessibilityMode, updateFeaturePrefs } from './ac
 import CalendarFeedSection from './CalendarFeedSection'
 import InstallSection from './InstallSection'
 import PushNotificationsSection from './PushNotificationsSection'
+import { PageHeader, SubmitButton } from '@/components/ui'
 
 export default async function SettingsPage({
   searchParams,
@@ -19,7 +20,7 @@ export default async function SettingsPage({
     headers(),
   ])
   const { saved, error } = sp
-  const accMode = (profile as any).accessibility_mode ?? 'normal'
+  const accMode = profile.accessibility_mode ?? 'normal'
   // v46: load per-user feature prefs so we can pre-check the toggles.
   const prefs = await getUserPrefs(profile.id)
 
@@ -32,7 +33,7 @@ export default async function SettingsPage({
     .select('calendar_token')
     .eq('id', profile.id)
     .maybeSingle()
-  const calendarToken = (tokenRow as any)?.calendar_token ?? null
+  const calendarToken = (tokenRow as { calendar_token: string | null } | null)?.calendar_token ?? null
   const proto = hdrs.get('x-forwarded-proto') ?? 'https'
   const host = hdrs.get('host') ?? ''
   const feedUrl = calendarToken
@@ -41,23 +42,21 @@ export default async function SettingsPage({
 
   return (
     <div className="max-w-xl">
-      <div className="mb-8">
-        <h1
-          className="text-3xl mb-2"
-          style={{ fontFamily: 'var(--font-serif)', color: 'var(--color-ink)' }}
-        >
-          Settings
-        </h1>
-        <p className="text-sm fg-mono" style={{ color: 'var(--color-muted)' }}>
-          Update your profile and display preferences.
-        </p>
-      </div>
+      <PageHeader title="Settings" description="Update your profile and display preferences." />
 
-      {saved && <div className="fg-msg-success mb-6">Saved.</div>}
-      {error && <div className="fg-msg-error mb-6">{error}</div>}
+      {saved && (
+        <div className="fg-msg-success mb-6" role="status">
+          Saved.
+        </div>
+      )}
+      {error && (
+        <div className="fg-msg-error mb-6" role="alert">
+          {error}
+        </div>
+      )}
 
-      <form action={updateProfile} className="fg-card p-6 space-y-5 mb-6">
-        <h2 className="fg-section-label" style={{ marginBottom: 0 }}>
+      <form action={updateProfile} className="fg-card p-6 space-y-5 mb-6" aria-labelledby="settings-profile">
+        <h2 id="settings-profile" className="fg-section-title" style={{ marginBottom: 0 }}>
           Profile
         </h2>
         <div>
@@ -77,7 +76,7 @@ export default async function SettingsPage({
 
         <div>
           <label htmlFor="phone" className="fg-label">
-            Phone <span style={{ color: 'var(--color-muted)' }}>(optional)</span>
+            Phone <span className="fg-muted">(optional)</span>
           </label>
           <input
             id="phone"
@@ -91,130 +90,53 @@ export default async function SettingsPage({
         </div>
 
         <div>
-          <label className="fg-label">Role</label>
-          <div
-            className="text-sm py-2 px-3 rounded fg-mono"
-            style={{
-              background: 'var(--color-cream)',
-              color: 'var(--color-muted)',
-            }}
-          >
-            {profile.role}
-            <span className="ml-2 text-xs">
-              · changeable only by an admin
-            </span>
+          <span className="fg-label">Role</span>
+          <div className="text-small py-2 px-3 rounded-[10px] fg-muted" style={{ background: 'var(--color-neutral-soft)' }}>
+            <span className="capitalize fg-ink font-medium">{profile.role}</span>
+            <span className="ml-2 text-meta">· changeable only by an admin</span>
           </div>
         </div>
 
         <div className="pt-2">
-          <button type="submit" className="fg-btn-primary">
-            Save profile
-          </button>
+          <SubmitButton>Save profile</SubmitButton>
         </div>
       </form>
 
-      <form action={updateAccessibilityMode} className="fg-card p-6 space-y-4">
-        <h2 className="fg-section-label" style={{ marginBottom: 0 }}>
+      <form action={updateAccessibilityMode} className="fg-card p-6 space-y-4" aria-labelledby="settings-display">
+        <h2 id="settings-display" className="fg-section-title" style={{ marginBottom: 0 }}>
           Display
         </h2>
-        <p
-          className="text-xs fg-mono"
-          style={{ color: 'var(--color-muted)' }}
-        >
-          Make text larger across the app — useful for phones in
-          hallways or if regular size is hard to read.
+        <p className="text-small fg-muted">
+          Make text larger across the app — useful for phones in hallways or if regular size is hard to read.
         </p>
-        <div className="space-y-2">
-          <label
-            className="fg-radio-row"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 12,
-              padding: '10px 12px',
-              border: '1px solid var(--color-warm)',
-              borderRadius: 8,
-              cursor: 'pointer',
-            }}
-          >
-            <input
-              type="radio"
-              name="accessibility_mode"
-              value="normal"
-              defaultChecked={accMode === 'normal'}
-            />
+        <div className="space-y-2" role="radiogroup" aria-labelledby="settings-display">
+          <label className="fg-radio-row">
+            <input type="radio" name="accessibility_mode" value="normal" defaultChecked={accMode === 'normal'} />
             <div>
-              <div
-                style={{
-                  fontFamily: 'var(--font-serif)',
-                  color: 'var(--color-ink)',
-                }}
-              >
-                Normal text
-              </div>
-              <div
-                className="text-xs fg-mono"
-                style={{ color: 'var(--color-muted)' }}
-              >
-                Default size
-              </div>
+              <div className="text-body font-medium fg-ink">Normal text</div>
+              <div className="text-meta fg-muted">Default size</div>
             </div>
           </label>
-          <label
-            className="fg-radio-row"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 12,
-              padding: '10px 12px',
-              border: '1px solid var(--color-warm)',
-              borderRadius: 8,
-              cursor: 'pointer',
-            }}
-          >
-            <input
-              type="radio"
-              name="accessibility_mode"
-              value="large"
-              defaultChecked={accMode === 'large'}
-            />
+          <label className="fg-radio-row">
+            <input type="radio" name="accessibility_mode" value="large" defaultChecked={accMode === 'large'} />
             <div>
-              <div
-                style={{
-                  fontFamily: 'var(--font-serif)',
-                  color: 'var(--color-ink)',
-                  fontSize: 18,
-                }}
-              >
-                Larger text
-              </div>
-              <div
-                className="text-xs fg-mono"
-                style={{ color: 'var(--color-muted)' }}
-              >
-                Bigger fonts and bigger checkboxes throughout
-              </div>
+              <div className="text-lead font-medium fg-ink">Larger text</div>
+              <div className="text-meta fg-muted">Bigger fonts and bigger checkboxes throughout</div>
             </div>
           </label>
         </div>
         <div className="pt-2">
-          <button type="submit" className="fg-btn-primary">
-            Save display
-          </button>
+          <SubmitButton>Save display</SubmitButton>
         </div>
       </form>
 
       {/* v46: feature toggles — hide tabs you don't care about. */}
-      <form action={updateFeaturePrefs} className="fg-card p-6 space-y-4 mt-6">
-        <h2 className="fg-section-label" style={{ marginBottom: 0 }}>
+      <form action={updateFeaturePrefs} className="fg-card p-6 space-y-3 mt-6" aria-labelledby="settings-features">
+        <h2 id="settings-features" className="fg-section-title" style={{ marginBottom: 0 }}>
           Features
         </h2>
-        <p
-          className="text-xs fg-mono"
-          style={{ color: 'var(--color-muted)' }}
-        >
-          Show or hide optional tabs in the top nav. Doesn&rsquo;t affect
-          what other people see.
+        <p className="text-small fg-muted">
+          Show or hide optional tabs in the top nav. Doesn&rsquo;t affect what other people see.
         </p>
         <FeatureToggle
           name="show_expenses"
@@ -247,9 +169,7 @@ export default async function SettingsPage({
           defaultChecked={prefs.email_notifications}
         />
         <div className="pt-2">
-          <button type="submit" className="fg-btn-primary">
-            Save preferences
-          </button>
+          <SubmitButton>Save preferences</SubmitButton>
         </div>
       </form>
 
@@ -280,40 +200,11 @@ function FeatureToggle({
   defaultChecked: boolean
 }) {
   return (
-    <label
-      style={{
-        display: 'flex',
-        alignItems: 'flex-start',
-        gap: 12,
-        padding: '10px 12px',
-        border: '1px solid var(--color-warm)',
-        borderRadius: 8,
-        cursor: 'pointer',
-      }}
-    >
-      <input
-        type="checkbox"
-        name={name}
-        value="1"
-        defaultChecked={defaultChecked}
-        style={{ marginTop: 4, transform: 'scale(1.2)' }}
-      />
+    <label className="fg-radio-row fg-radio-row--top">
+      <input type="checkbox" name={name} value="1" defaultChecked={defaultChecked} />
       <div>
-        <div
-          style={{
-            fontFamily: 'var(--font-serif)',
-            color: 'var(--color-ink)',
-            fontSize: 15,
-          }}
-        >
-          {label}
-        </div>
-        <div
-          className="text-xs fg-mono"
-          style={{ color: 'var(--color-muted)' }}
-        >
-          {hint}
-        </div>
+        <div className="text-body font-medium fg-ink">{label}</div>
+        <div className="text-meta fg-muted">{hint}</div>
       </div>
     </label>
   )

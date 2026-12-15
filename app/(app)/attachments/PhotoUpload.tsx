@@ -95,7 +95,7 @@ export default function PhotoUpload({
       />
       {error && (
         <span
-          className="text-xs fg-mono"
+          className="text-meta"
           style={{ color: 'var(--color-red)' }}
         >
           {error}

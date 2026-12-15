@@ -90,7 +90,7 @@ export default async function AdminRoomDetailPage({
   if (!room) {
     return (
       <div className="fg-card p-8 text-center">
-        <p className="text-sm" style={{ color: 'var(--color-muted)' }}>
+        <p className="text-sm fg-muted">
           Room not found.{' '}
           <Link
             href="/admin/rooms"
@@ -151,8 +151,7 @@ export default async function AdminRoomDetailPage({
       <div className="mb-6">
         <Link
           href="/admin/rooms"
-          className="text-xs fg-mono inline-flex items-center gap-1 mb-3"
-          style={{ color: 'var(--color-muted)' }}
+          className="text-meta inline-flex items-center gap-1 mb-3 fg-muted"
         >
           ← All rooms
         </Link>
@@ -169,8 +168,7 @@ export default async function AdminRoomDetailPage({
           </h1>
         </div>
         <p
-          className="text-sm fg-mono mt-2"
-          style={{ color: 'var(--color-muted)' }}
+          className="text-small mt-2 fg-muted"
         >
           {floorLabel(room.floor)} ·{' '}
           {typeMeta.label} · {taskList.length} task
@@ -204,8 +202,7 @@ export default async function AdminRoomDetailPage({
                 Can fit a travel cot?
               </div>
               <div
-                className="text-xs fg-mono mt-1"
-                style={{ color: 'var(--color-muted)' }}
+                className="text-meta mt-1 fg-muted"
               >
                 Used to warn admins when a guest needs a cot but the room
                 they're assigned to is too small for one.
@@ -257,7 +254,7 @@ export default async function AdminRoomDetailPage({
         <section className="mb-8">
           <h2 className="fg-section-label mb-3">Linked bedroom</h2>
           <div className="fg-card p-4">
-            <div className="text-xs fg-mono mb-3" style={{ color: 'var(--color-muted)' }}>
+            <div className="text-meta mb-3 fg-muted">
               Pick the guest bedroom this bathroom belongs to. When guests
               leave that bedroom, this bathroom&apos;s turnover tasks
               (e.g. &quot;Replace towels&quot;) will appear in the cleaning
@@ -313,8 +310,7 @@ export default async function AdminRoomDetailPage({
                   🛎 Turnover in progress
                 </div>
                 <div
-                  className="text-xs fg-mono mb-3"
-                  style={{ color: 'var(--color-muted)' }}
+                  className="text-meta mb-3 fg-muted"
                 >
                   Turnover tasks are showing in the cleaning list. They&apos;ll
                   disappear automatically once they&apos;re all ticked.
@@ -353,8 +349,7 @@ export default async function AdminRoomDetailPage({
                   Start turnover now
                 </div>
                 <div
-                  className="text-xs fg-mono mb-3"
-                  style={{ color: 'var(--color-muted)' }}
+                  className="text-meta mb-3 fg-muted"
                 >
                   Use this if you want to clean the room before guests
                   actually leave (e.g. they&apos;re out for the day, or you
@@ -449,7 +444,7 @@ export default async function AdminRoomDetailPage({
 
         {taskList.length === 0 ? (
           <div className="fg-card p-8 text-center">
-            <p className="text-sm" style={{ color: 'var(--color-muted)' }}>
+            <p className="text-sm fg-muted">
               No tasks yet for this room. Add one above to get started.
             </p>
           </div>
@@ -458,8 +453,7 @@ export default async function AdminRoomDetailPage({
             <input type="hidden" name="room_id" value={room.id} />
 
             <p
-              className="text-xs fg-mono mb-3"
-              style={{ color: 'var(--color-muted)' }}
+              className="text-meta mb-3 fg-muted"
             >
               <strong>Turnover</strong> = appears when guests leave (make
               bed, water bottle). <strong>Recurring</strong> = on its own
@@ -483,8 +477,7 @@ export default async function AdminRoomDetailPage({
                       </div>
                       {task.notes && (
                         <div
-                          className="text-xs fg-mono mt-1 line-clamp-2"
-                          style={{ color: 'var(--color-muted)' }}
+                          className="text-meta mt-1 line-clamp-2 fg-muted"
                         >
                           {task.notes}
                         </div>
@@ -507,7 +500,7 @@ export default async function AdminRoomDetailPage({
                         </span>
                         <Link
                           href={`/admin/rooms/${room.id}/tasks/${task.id}`}
-                          className="text-xs fg-mono underline-offset-4 hover:underline"
+                          className="text-meta underline-offset-4 hover:underline"
                           style={{ color: 'var(--color-blue)' }}
                         >
                           Edit
@@ -516,8 +509,7 @@ export default async function AdminRoomDetailPage({
                     </div>
                     <div className="shrink-0">
                       <label
-                        className="text-[10px] fg-mono block mb-1"
-                        style={{ color: 'var(--color-muted)' }}
+                        className="text-label block mb-1 fg-muted"
                       >
                         KIND
                       </label>
@@ -539,7 +531,7 @@ export default async function AdminRoomDetailPage({
 
             <div className="sticky bottom-2 fg-card p-3 flex items-center justify-between gap-3 flex-wrap"
               style={{ background: 'var(--color-cream)' }}>
-              <span className="text-xs fg-mono" style={{ color: 'var(--color-muted)' }}>
+              <span className="text-meta fg-muted">
                 Change task kinds above, then save once for the whole room.
               </span>
               <button type="submit" className="fg-btn-gold"

@@ -194,11 +194,11 @@ export default function ExpensesClient({
               <caption className="fg-sr-only">Spend per category for the last six months</caption>
               <thead>
                 <tr>
-                  <th scope="col" className="text-left fg-mono text-xs py-1 pr-3" style={{ color: 'var(--color-muted)' }}>
+                  <th scope="col" className="text-left text-meta py-1 pr-3 fg-muted">
                     Category
                   </th>
                   {[...months].reverse().map((m) => (
-                    <th key={m} scope="col" className="text-right fg-mono text-xs py-1 px-2" style={{ color: 'var(--color-muted)' }}>
+                    <th key={m} scope="col" className="text-right text-meta py-1 px-2 fg-muted">
                       {monthLabel(m, true)}
                     </th>
                   ))}
@@ -237,7 +237,7 @@ export default function ExpensesClient({
       )}
 
       <div className="mb-4 flex items-center gap-2 flex-wrap">
-        <label htmlFor="expense-filter" className="text-xs fg-mono" style={{ color: 'var(--color-muted)' }}>
+        <label htmlFor="expense-filter" className="text-meta fg-muted">
           Filter:
         </label>
         <select
@@ -278,7 +278,7 @@ export default function ExpensesClient({
                   <h2 className="fg-section-label" style={{ marginBottom: 0 }}>
                     {monthLabel(k)}
                   </h2>
-                  <span className="text-xs fg-mono" style={{ color: 'var(--color-muted)' }}>
+                  <span className="text-meta fg-muted">
                     {formatGBP(monthTotal)}
                   </span>
                 </div>
@@ -289,10 +289,10 @@ export default function ExpensesClient({
                       <li key={e.id} className="fg-card p-3">
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0 flex-1">
-                            <div className="text-sm" style={{ color: 'var(--color-ink)' }}>
+                            <div className="text-sm fg-ink">
                               {e.description}
                             </div>
-                            <div className="text-xs fg-mono mt-1 flex flex-wrap items-center gap-x-1" style={{ color: 'var(--color-muted)' }}>
+                            <div className="text-meta mt-1 flex flex-wrap items-center gap-x-1 fg-muted">
                               {formatDate(e.date)} · {categoryLabels[e.category] ?? e.category} · paid by {e.payer_name}
                               {e.receipt && (
                                 <a
@@ -308,7 +308,7 @@ export default function ExpensesClient({
                             </div>
                           </div>
                           <div className="flex items-center gap-1 shrink-0">
-                            <span className="text-base fg-num" style={{ color: 'var(--color-ink)' }}>
+                            <span className="text-base fg-num fg-ink">
                               {formatGBP(e.amount_pence)}
                             </span>
                             {canEdit && (
@@ -501,7 +501,7 @@ function ExpenseDialog({
             <div className="flex items-center gap-2 flex-wrap">
               {receipt ? (
                 <>
-                  <span className="text-xs fg-mono inline-flex items-center gap-1 truncate" style={{ color: 'var(--color-muted)', maxWidth: 200 }}>
+                  <span className="text-meta inline-flex items-center gap-1 truncate" style={{ color: 'var(--color-muted)', maxWidth: 200 }}>
                     <Icon icon={FileText} size={14} /> {receipt.name}
                   </span>
                   <Button variant="subtle" size="sm" onClick={() => setReceipt(null)} disabled={busy || reading}>
@@ -538,7 +538,7 @@ function ExpenseDialog({
               />
             </div>
             {aiNote && (
-              <p className="text-xs fg-mono mt-2 inline-flex items-center gap-1" style={{ color: 'var(--color-muted)' }} role="status">
+              <p className="text-meta mt-2 inline-flex items-center gap-1 fg-muted" role="status">
                 <Icon icon={Sparkles} size={12} /> {aiNote}
               </p>
             )}
@@ -621,7 +621,7 @@ function ExpenseDialog({
 function SummaryChip({ label, amount }: { label: string; amount: number }) {
   return (
     <div className="fg-card p-3" style={{ borderLeft: '4px solid var(--color-gold)' }}>
-      <div className="text-xs fg-mono" style={{ color: 'var(--color-muted)' }}>
+      <div className="text-meta fg-muted">
         {label}
       </div>
       <div className="text-2xl fg-num" style={{ fontFamily: 'var(--font-serif)', color: 'var(--color-ink)' }}>

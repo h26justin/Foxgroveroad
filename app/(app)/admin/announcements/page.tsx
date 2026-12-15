@@ -31,8 +31,7 @@ export default async function AnnouncementsAdminPage({
       <div className="mb-8">
         <Link
           href="/admin/team"
-          className="text-sm fg-mono mb-2 inline-block"
-          style={{ color: 'var(--color-muted)' }}
+          className="text-small mb-2 inline-block fg-muted"
         >
           ← Back to admin
         </Link>
@@ -42,7 +41,7 @@ export default async function AnnouncementsAdminPage({
         >
           Announcements
         </h1>
-        <p className="text-sm fg-mono" style={{ color: 'var(--color-muted)' }}>
+        <p className="text-small fg-muted">
           Post a short note that appears as a banner at the top of every
           page for every user. One active banner at a time — posting a
           new one retires the previous one.
@@ -67,8 +66,7 @@ export default async function AnnouncementsAdminPage({
             className="fg-input"
           />
           <p
-            className="text-xs fg-mono mt-1"
-            style={{ color: 'var(--color-muted)' }}
+            className="text-meta mt-1 fg-muted"
           >
             Max 500 characters.
           </p>
@@ -90,7 +88,7 @@ export default async function AnnouncementsAdminPage({
         <div className="mb-8">
           <h2 className="fg-section-label">Currently active</h2>
           <div className="fg-card p-4 mt-2" style={{ borderLeft: '4px solid var(--color-amber, #d97706)' }}>
-            <div className="text-sm mb-3" style={{ color: 'var(--color-ink)' }}>
+            <div className="text-sm mb-3 fg-ink">
               {active.body}
             </div>
             <form action={deactivateAnnouncement}>
@@ -109,8 +107,7 @@ export default async function AnnouncementsAdminPage({
           {rows.filter((r) => !r.is_active).slice(0, 10).map((r) => (
             <div key={r.id} className="fg-card p-3 text-sm">
               <div
-                className="text-xs fg-mono mb-1"
-                style={{ color: 'var(--color-muted)' }}
+                className="text-meta mb-1 fg-muted"
               >
                 {new Date(r.created_at).toLocaleString()}
               </div>
@@ -118,7 +115,7 @@ export default async function AnnouncementsAdminPage({
             </div>
           ))}
           {rows.filter((r) => !r.is_active).length === 0 && (
-            <p className="text-xs fg-mono" style={{ color: 'var(--color-muted)' }}>
+            <p className="text-meta fg-muted">
               No retired announcements yet.
             </p>
           )}

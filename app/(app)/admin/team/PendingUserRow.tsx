@@ -66,8 +66,7 @@ export default function PendingUserRow({
             </span>
           </div>
           <div
-            className="text-xs fg-mono mt-1"
-            style={{ color: 'var(--color-muted)' }}
+            className="text-meta mt-1 fg-muted"
           >
             {email ?? 'no email on file'}
             {' · '}signed up {signedUpLabel}
@@ -82,8 +81,7 @@ export default function PendingUserRow({
             >
               <input type="hidden" name="profile_id" value={profileId} />
               <span
-                className="text-xs fg-mono"
-                style={{ color: 'var(--color-muted)' }}
+                className="text-meta fg-muted"
               >
                 Approve as:
               </span>
@@ -116,7 +114,7 @@ export default function PendingUserRow({
             >
               <input type="hidden" name="profile_id" value={profileId} />
               <span
-                className="text-xs fg-mono"
+                className="text-meta"
                 style={{ color: 'var(--color-red)' }}
               >
                 Type <strong>{fullName}</strong> to reject:

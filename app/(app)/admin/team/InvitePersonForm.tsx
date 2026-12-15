@@ -61,8 +61,7 @@ export default function InvitePersonForm() {
     <section className="fg-card p-5 mb-6">
       <h2 className="fg-section-label mb-3">Invite a person</h2>
       <p
-        className="text-xs fg-mono mb-4"
-        style={{ color: 'var(--color-muted)' }}
+        className="text-meta mb-4 fg-muted"
       >
         They&apos;ll get a magic-link email to set up their account. Their
         role is set in advance — they can&apos;t change it themselves.

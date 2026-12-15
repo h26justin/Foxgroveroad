@@ -66,8 +66,7 @@ export default async function AuditPage({
       <div className="mb-6">
         <Link
           href="/admin/team"
-          className="text-sm fg-mono mb-2 inline-block"
-          style={{ color: 'var(--color-muted)' }}
+          className="text-small mb-2 inline-block fg-muted"
         >
           ← Back to admin
         </Link>
@@ -77,7 +76,7 @@ export default async function AuditPage({
         >
           Audit log
         </h1>
-        <p className="text-sm fg-mono" style={{ color: 'var(--color-muted)' }}>
+        <p className="text-small fg-muted">
           Append-only record of destructive or sensitive admin actions.
           Most recent first. Limited to 200 events.
         </p>
@@ -114,7 +113,7 @@ export default async function AuditPage({
       )}
 
       {rows.length === 0 ? (
-        <p className="text-xs fg-mono" style={{ color: 'var(--color-muted)' }}>
+        <p className="text-meta fg-muted">
           No events yet. Admin actions logged from now on will appear here.
         </p>
       ) : (
@@ -140,8 +139,7 @@ export default async function AuditPage({
                     </div>
                     {payloadEntries.length > 0 && (
                       <div
-                        className="text-xs fg-mono mt-1"
-                        style={{ color: 'var(--color-muted)' }}
+                        className="text-meta mt-1 fg-muted"
                       >
                         {payloadEntries.map(([k, v]) => (
                           <span key={k} className="mr-3">
@@ -151,8 +149,7 @@ export default async function AuditPage({
                       </div>
                     )}
                     <div
-                      className="text-xs fg-mono mt-1"
-                      style={{ color: 'var(--color-muted)' }}
+                      className="text-meta mt-1 fg-muted"
                     >
                       {new Date(r.created_at).toLocaleString()}
                       {r.target_id && (

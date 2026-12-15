@@ -1,12 +1,30 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useSyncExternalStore, type ReactNode } from 'react'
+import { CircleCheck, Share } from 'lucide-react'
+import { Icon } from '@/components/ui'
 
 type Platform = 'ios' | 'android' | 'desktop'
-type State = {
-  platform: Platform
-  installed: boolean
+
+type NavigatorExtras = Navigator & { maxTouchPoints?: number; standalone?: boolean }
+
+/** "<platform>|<installed 0/1>" — a primitive so the snapshot is stable. */
+function readPlatform(): string {
+  const nav = navigator as NavigatorExtras
+  const ua = nav.userAgent || ''
+  const isIOS =
+    /iPad|iPhone|iPod/.test(ua) ||
+    // iPadOS 13+ identifies as Mac; check touch points to disambiguate
+    (nav.platform === 'MacIntel' && (nav.maxTouchPoints ?? 0) > 1)
+  const isAndroid = /Android/.test(ua)
+  const platform: Platform = isIOS ? 'ios' : isAndroid ? 'android' : 'desktop'
+  // iOS sets navigator.standalone (legacy); modern browsers expose
+  // display-mode media query.
+  const installed = window.matchMedia?.('(display-mode: standalone)').matches || nav.standalone === true
+  return `${platform}|${installed ? 1 : 0}`
 }
+
+const noopSubscribe = () => () => {}
 
 /**
  * Platform-aware "Install on home screen" instructions. iOS users get
@@ -16,91 +34,52 @@ type State = {
  *
  * If the app is already running standalone, shows a confirmation.
  *
- * Detection runs on mount only; no rerender on resize. Good enough for
- * a settings-page card.
+ * Detection runs on the client only (server snapshot is null); no
+ * rerender on resize. Good enough for a settings-page card.
  */
 export default function InstallSection() {
-  const [state, setState] = useState<State | null>(null)
-
-  useEffect(() => {
-    const ua = navigator.userAgent || ''
-    const isIOS =
-      /iPad|iPhone|iPod/.test(ua) ||
-      // iPadOS 13+ identifies as Mac; check touch points to disambiguate
-      (navigator.platform === 'MacIntel' && (navigator as any).maxTouchPoints > 1)
-    const isAndroid = /Android/.test(ua)
-    const platform: Platform = isIOS ? 'ios' : isAndroid ? 'android' : 'desktop'
-
-    // iOS sets navigator.standalone (legacy); modern browsers expose
-    // display-mode media query.
-    const installed =
-      window.matchMedia?.('(display-mode: standalone)').matches ||
-      (navigator as any).standalone === true
-
-    setState({ platform, installed })
-  }, [])
+  const snapshot = useSyncExternalStore(noopSubscribe, readPlatform, () => null)
 
   // Initial render: don't flicker between states. Show nothing until
   // we know what to display.
-  if (!state) {
+  if (!snapshot) {
     return (
-      <div className="fg-card p-6">
-        <h2 className="fg-section-label" style={{ marginBottom: 8 }}>
-          Install on home screen
-        </h2>
-        <p className="text-sm fg-mono" style={{ color: 'var(--color-muted)' }}>
-          Loading…
-        </p>
-      </div>
+      <Card>
+        <p className="text-small fg-muted">Loading…</p>
+      </Card>
     )
   }
 
-  if (state.installed) {
+  const [platform, installedFlag] = snapshot.split('|') as [Platform, string]
+
+  if (installedFlag === '1') {
     return (
-      <div className="fg-card p-6">
-        <h2 className="fg-section-label" style={{ marginBottom: 8 }}>
-          Install on home screen
-        </h2>
-        <div
-          className="text-sm flex items-center gap-2"
-          style={{ color: 'var(--color-green)' }}
-        >
-          <span style={{ fontSize: 20 }}>✓</span>
+      <Card>
+        <div className="text-small flex items-center gap-2 fg-tone-green">
+          <Icon icon={CircleCheck} size={20} />
           <span>Foxgrove is installed and running as an app.</span>
         </div>
-      </div>
+      </Card>
     )
   }
 
-  if (state.platform === 'ios') {
+  if (platform === 'ios') {
     return (
-      <div className="fg-card p-6">
-        <h2 className="fg-section-label" style={{ marginBottom: 8 }}>
-          Install on home screen
-        </h2>
-        <p
-          className="text-sm fg-mono mb-4"
-          style={{ color: 'var(--color-muted)' }}
-        >
-          Adds a Foxgrove icon to your iPhone home screen. The app opens
-          full-screen, just like a regular app.
+      <Card>
+        <p className="text-small mb-4 fg-muted">
+          Adds a Foxgrove icon to your iPhone home screen. The app opens full-screen, just like a regular app.
         </p>
-        <ol
-          className="text-sm space-y-3"
-          style={{ color: 'var(--color-ink)', listStylePosition: 'inside' }}
-        >
+        <ol className="text-small space-y-3 fg-ink list-decimal pl-5">
           <li>
             <strong>Open this page in Safari</strong>
-            <span
-              className="block fg-mono text-xs mt-1"
-              style={{ color: 'var(--color-muted)' }}
-            >
-              Other browsers (Chrome on iOS) can't install web apps.
+            <span className="block text-meta mt-1 fg-muted">
+              Other browsers (Chrome on iOS) can&rsquo;t install web apps.
             </span>
           </li>
           <li>
             Tap the <strong>Share</strong> button{' '}
-            <span style={{ fontSize: 18 }}>􀈂</span> at the bottom of Safari
+            <Icon icon={Share} size={16} label="Share" className="inline-block align-text-bottom" /> at the bottom
+            of Safari
           </li>
           <li>
             Scroll down and tap <strong>Add to Home Screen</strong>
@@ -109,54 +88,45 @@ export default function InstallSection() {
             Tap <strong>Add</strong> in the top right
           </li>
         </ol>
-      </div>
+      </Card>
     )
   }
 
-  if (state.platform === 'android') {
+  if (platform === 'android') {
     return (
-      <div className="fg-card p-6">
-        <h2 className="fg-section-label" style={{ marginBottom: 8 }}>
-          Install on home screen
-        </h2>
-        <p
-          className="text-sm fg-mono mb-4"
-          style={{ color: 'var(--color-muted)' }}
-        >
-          Adds a Foxgrove icon to your Android home screen. The app opens
-          full-screen.
+      <Card>
+        <p className="text-small mb-4 fg-muted">
+          Adds a Foxgrove icon to your Android home screen. The app opens full-screen.
         </p>
-        <ol
-          className="text-sm space-y-3"
-          style={{ color: 'var(--color-ink)', listStylePosition: 'inside' }}
-        >
+        <ol className="text-small space-y-3 fg-ink list-decimal pl-5">
+          <li>Open Chrome&rsquo;s menu (three dots, top right)</li>
           <li>
-            Open Chrome's menu (three dots, top right)
-          </li>
-          <li>
-            Tap <strong>Install app</strong> or{' '}
-            <strong>Add to Home screen</strong>
+            Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>
           </li>
           <li>Confirm</li>
         </ol>
-      </div>
+      </Card>
     )
   }
 
   // Desktop
   return (
-    <div className="fg-card p-6">
-      <h2 className="fg-section-label" style={{ marginBottom: 8 }}>
+    <Card>
+      <p className="text-small fg-muted">
+        Open this site on your phone (iPhone Safari or Android Chrome) to install it as an app on your home screen.
+        The link is <strong>foxgroveroad.vercel.app</strong>.
+      </p>
+    </Card>
+  )
+}
+
+function Card({ children }: { children: ReactNode }) {
+  return (
+    <section className="fg-card p-6" aria-labelledby="settings-install">
+      <h2 id="settings-install" className="fg-section-title">
         Install on home screen
       </h2>
-      <p
-        className="text-sm fg-mono"
-        style={{ color: 'var(--color-muted)' }}
-      >
-        Open this site on your phone (iPhone Safari or Android Chrome) to
-        install it as an app on your home screen. The link is{' '}
-        <strong>foxgroveroad.vercel.app</strong>.
-      </p>
-    </div>
+      {children}
+    </section>
   )
 }

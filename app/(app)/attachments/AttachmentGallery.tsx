@@ -51,8 +51,7 @@ export default function AttachmentGallery({
   if (attachments.length === 0) {
     return emptyHint ? (
       <div
-        className="text-xs fg-mono"
-        style={{ color: 'var(--color-muted)' }}
+        className="text-meta fg-muted"
       >
         {emptyHint}
       </div>

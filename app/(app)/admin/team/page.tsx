@@ -100,8 +100,7 @@ export default async function AdminTeamPage({
             Team
           </h1>
           <p
-            className="text-sm fg-mono"
-            style={{ color: 'var(--color-muted)' }}
+            className="text-small fg-muted"
           >
             Manage who has access and what role they have.
           </p>
@@ -131,8 +130,7 @@ export default async function AdminTeamPage({
             Awaiting approval · {pendingProfiles.length}
           </h2>
           <p
-            className="text-xs fg-mono mb-4"
-            style={{ color: 'var(--color-muted)' }}
+            className="text-meta mb-4 fg-muted"
           >
             People who signed up themselves. They can't see anything in
             the app until you approve them. Reject if you don't recognise
@@ -214,16 +212,14 @@ export default async function AdminTeamPage({
                       )}
                     </div>
                     <div
-                      className="text-xs fg-mono mt-1"
-                      style={{ color: 'var(--color-muted)' }}
+                      className="text-meta mt-1 fg-muted"
                     >
                       {p.role}
                       {meta.email && ` · ${meta.email}`}
                       {p.phone && ` · ${p.phone}`}
                     </div>
                     <div
-                      className="text-xs fg-mono mt-1"
-                      style={{ color: 'var(--color-muted)' }}
+                      className="text-meta mt-1 fg-muted"
                     >
                       Last signed in: {fmtRelative(meta.lastSignIn)}
                     </div>
@@ -277,8 +273,7 @@ export default async function AdminTeamPage({
       <section>
         <h2 className="fg-section-label mb-3">Cleaners (rota names)</h2>
         <p
-          className="text-xs fg-mono mb-4"
-          style={{ color: 'var(--color-muted)' }}
+          className="text-meta mb-4 fg-muted"
         >
           These names appear on cleaning schedules. Once a cleaner signs up,
           link them to their account so they can access the cleaner view.
@@ -298,8 +293,7 @@ export default async function AdminTeamPage({
                     {c.name}
                   </div>
                   <div
-                    className="text-xs fg-mono mt-1"
-                    style={{ color: 'var(--color-muted)' }}
+                    className="text-meta mt-1 fg-muted"
                   >
                     {c.profile_id
                       ? `linked to: ${(c.profiles as any)?.full_name ?? '—'}`

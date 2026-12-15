@@ -6,6 +6,7 @@ import { MessageCircle, Send, X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { Button, EmptyState, Icon, PageHeader, useToast } from '@/components/ui'
 import { postMessage, softDeleteMessage } from './actions'
+import { RoleIcon } from '../_icons'
 
 type Message = {
   id: string
@@ -54,12 +55,6 @@ function fullTime(iso: string): string {
     minute: '2-digit',
     timeZone: 'Europe/London',
   })
-}
-
-const ROLE_ICON: Record<string, string> = {
-  admin: '👑',
-  family: '🏡',
-  cleaner: '🧹',
 }
 
 export default function ChatClient({
@@ -238,7 +233,7 @@ export default function ChatClient({
         description={
           <>
             One thread for the whole house. Mention someone with @name to notify them.{' '}
-            <span className="fg-mono" style={{ fontSize: 'var(--text-meta)' }} aria-live="polite">
+            <span className="text-meta" aria-live="polite">
               {statusText}
             </span>
           </>
@@ -268,7 +263,7 @@ export default function ChatClient({
           className="fg-input"
         />
         <div className="flex items-center justify-between mt-2 flex-wrap gap-2">
-          <div className="text-xs fg-mono" style={{ color: 'var(--color-muted)' }}>
+          <div className="text-meta fg-muted">
             {body.length > 0 ? `${body.length}/2000 · ⌘+Enter to post` : ''}
           </div>
           <Button
@@ -293,29 +288,22 @@ export default function ChatClient({
             return (
               <li
                 key={m.id}
-                className="fg-card p-3"
-                style={{
-                  opacity: m.pending ? 0.6 : 1,
-                  ...(isMine
-                    ? { borderLeftWidth: 4, borderLeftStyle: 'solid', borderLeftColor: 'var(--color-gold)' }
-                    : null),
-                }}
+                className={`fg-card p-3${isMine ? ' fg-card-accent-gold' : ''}`}
+                style={m.pending ? { opacity: 0.6 } : undefined}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
-                    <div className="text-xs fg-mono mb-1 flex items-center gap-2 flex-wrap">
-                      <span aria-hidden style={{ fontSize: 12, lineHeight: 1 }}>
-                        {ROLE_ICON[m.author_role] ?? '🏡'}
-                      </span>
-                      <strong style={{ color: 'var(--color-ink)' }}>
+                    <div className="text-meta mb-1 flex items-center gap-2 flex-wrap">
+                      <RoleIcon role={m.author_role} size={14} className="fg-tone-gold" />
+                      <strong className="fg-ink">
                         {m.author_name}
                         {isMine && ' (you)'}
                       </strong>
-                      <span title={fullTime(m.created_at)} style={{ color: 'var(--color-muted)' }} suppressHydrationWarning>
+                      <span title={fullTime(m.created_at)} className="fg-muted" suppressHydrationWarning>
                         {m.pending ? 'sending…' : timeAgo(m.created_at)}
                       </span>
                     </div>
-                    <div className="text-sm whitespace-pre-wrap break-words" style={{ color: 'var(--color-ink)' }}>
+                    <div className="text-body whitespace-pre-wrap break-words fg-ink">
                       {m.body}
                     </div>
                   </div>

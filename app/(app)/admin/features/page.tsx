@@ -23,8 +23,7 @@ export default async function FeaturesAdminPage({
           Features
         </h1>
         <p
-          className="text-sm fg-mono"
-          style={{ color: 'var(--color-muted)' }}
+          className="text-small fg-muted"
         >
           Turn parts of the app on or off. Disabled features are hidden
           for everyone (including admins). Data is preserved — flipping
@@ -75,8 +74,7 @@ export default async function FeaturesAdminPage({
                     )}
                   </div>
                   <p
-                    className="text-sm fg-mono"
-                    style={{ color: 'var(--color-muted)' }}
+                    className="text-small fg-muted"
                   >
                     {feat.description}
                   </p>
@@ -113,8 +111,7 @@ export default async function FeaturesAdminPage({
       </div>
 
       <p
-        className="text-xs fg-mono mt-6"
-        style={{ color: 'var(--color-muted)' }}
+        className="text-meta mt-6 fg-muted"
       >
         Note: turning a feature off hides its tab in the top navigation.
         If a user is currently on a disabled page they'll be sent to the

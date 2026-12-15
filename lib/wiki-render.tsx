@@ -30,11 +30,8 @@ function renderInline(text: string): React.ReactNode[] {
         href={url}
         target="_blank"
         rel="noopener noreferrer"
-        style={{
-          color: 'var(--color-blue, #1e40af)',
-          textDecoration: 'underline',
-          wordBreak: 'break-all',
-        }}
+        className="fg-link"
+        style={{ wordBreak: 'break-all' }}
       >
         {url}
       </a>,
@@ -48,7 +45,7 @@ function renderInline(text: string): React.ReactNode[] {
 export function renderWikiBody(body: string): React.ReactNode {
   if (!body.trim()) {
     return (
-      <p style={{ color: 'var(--color-muted)', fontStyle: 'italic' }}>
+      <p className="fg-muted italic">
         (No content yet.)
       </p>
     )
@@ -76,8 +73,9 @@ export function renderWikiBody(body: string): React.ReactNode {
       blocks.push(
         <Tag
           key={`h${key++}`}
+          // h2/h3 pick up the serif display face from the base styles;
+          // h4 stays sans.
           style={{
-            fontFamily: 'var(--font-serif)',
             color: 'var(--color-ink)',
             marginTop: 18,
             marginBottom: 6,
@@ -106,6 +104,7 @@ export function renderWikiBody(body: string): React.ReactNode {
             paddingLeft: 20,
             margin: '8px 0',
             color: 'var(--color-ink)',
+            listStyleType: 'disc',
           }}
         >
           {items.map((item, idx) => (
@@ -132,6 +131,7 @@ export function renderWikiBody(body: string): React.ReactNode {
             paddingLeft: 20,
             margin: '8px 0',
             color: 'var(--color-ink)',
+            listStyleType: 'decimal',
           }}
         >
           {items.map((item, idx) => (

@@ -1,4 +1,5 @@
-import Link from 'next/link'
+import { Star } from 'lucide-react'
+import { Icon, PageHeader } from '@/components/ui'
 import { notFound } from 'next/navigation'
 import { requireProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
@@ -27,58 +28,38 @@ export default async function WikiPage({
     .maybeSingle()
 
   if (!page) notFound()
-  const p = page as any
+  const p = page as unknown as {
+    id: string
+    slug: string
+    title: string
+    body: string
+    is_pinned: boolean
+    updated_at: string
+    updater: { full_name: string | null } | null
+  }
   const isAdmin = profile.role === 'admin'
-  const updaterName = (p.updater as any)?.full_name ?? null
+  const updaterName = p.updater?.full_name ?? null
 
   return (
     <div className="max-w-2xl">
-      <div className="mb-2">
-        <Link
-          href="/wiki"
-          className="text-xs fg-mono"
-          style={{ color: 'var(--color-muted)' }}
-        >
-          ← Back to House info
-        </Link>
-      </div>
-
-      <div className="flex items-baseline justify-between mb-2 gap-3 flex-wrap">
-        <h1
-          className="text-3xl"
-          style={{
-            fontFamily: 'var(--font-serif)',
-            color: 'var(--color-ink)',
-          }}
-        >
-          {p.is_pinned && (
-            <span
-              style={{
-                color: 'var(--color-gold)',
-                marginRight: 8,
-                fontSize: 18,
-              }}
-              title="Pinned"
-            >
-              ★
-            </span>
-          )}
-          {p.title}
-        </h1>
-        {isAdmin && (
-          <WikiPageActions
-            id={p.id}
-            slug={p.slug}
-            title={p.title}
-            body={p.body}
-            isPinned={p.is_pinned}
-          />
-        )}
-      </div>
+      <PageHeader
+        back={{ href: '/wiki', label: 'House info' }}
+        title={
+          <span className="inline-flex items-center gap-2">
+            {p.is_pinned && <Icon icon={Star} size={20} label="Pinned" className="fg-tone-gold" fill="currentColor" />}
+            {p.title}
+          </span>
+        }
+        actions={
+          isAdmin && (
+            <WikiPageActions id={p.id} slug={p.slug} title={p.title} body={p.body} isPinned={p.is_pinned} />
+          )
+        }
+        className="mb-2"
+      />
 
       <div
-        className="text-xs fg-mono mb-6"
-        style={{ color: 'var(--color-muted)' }}
+        className="text-meta mb-6 fg-muted"
       >
         Updated{' '}
         {new Date(p.updated_at).toLocaleString('en-GB', {
