@@ -44,6 +44,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   if (term.length >= 2) {
     const supabase = await createClient()
     const like = `%${term}%`
+    // Quoted so spaces survive inside or() lists (quotes are stripped by sanitize()).
+    const orLike = `"${like}"`
     const LIMIT = 8
 
     const empty = Promise.resolve({ data: [] as never[] })
@@ -51,13 +53,13 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       supabase
         .from('wiki_pages')
         .select('id, slug, title, body')
-        .or(`title.ilike.${like},body.ilike.${like}`)
+        .or(`title.ilike.${orLike},body.ilike.${orLike}`)
         .order('is_pinned', { ascending: false })
         .limit(LIMIT),
       supabase
         .from('contacts')
         .select('id, name, kind, phone, email, notes')
-        .or(`name.ilike.${like},notes.ilike.${like},kind.ilike.${like},email.ilike.${like},phone.ilike.${like}`)
+        .or(`name.ilike.${orLike},notes.ilike.${orLike},kind.ilike.${orLike},email.ilike.${orLike},phone.ilike.${orLike}`)
         .order('name')
         .limit(LIMIT),
       (() => {
@@ -82,14 +84,14 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         ? supabase
             .from('guests')
             .select('id, full_name, general_notes')
-            .or(`full_name.ilike.${like},general_notes.ilike.${like}`)
+            .or(`full_name.ilike.${orLike},general_notes.ilike.${orLike}`)
             .order('full_name')
             .limit(LIMIT)
         : empty,
       supabase
         .from('rooms')
         .select('id, name, description, room_type')
-        .or(`name.ilike.${like},description.ilike.${like}`)
+        .or(`name.ilike.${orLike},description.ilike.${orLike}`)
         .order('name')
         .limit(LIMIT),
     ])
