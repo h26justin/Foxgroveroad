@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { CircleCheck } from 'lucide-react'
+import { Button, Icon, Spinner } from '@/components/ui'
 
 /**
  * The page Supabase's password reset email links to (via the
@@ -69,22 +71,17 @@ export default function UpdatePasswordPage() {
     <div className="flex min-h-screen items-center justify-center px-6 py-12">
       <div className="w-full max-w-[420px]">
         <div className="mb-6 text-center">
-          <h1
-            className="text-3xl fg-ink"
-          >
-            Set a new password
-          </h1>
+          <h1 className="text-heading fg-ink">Set a new password</h1>
         </div>
 
         <div className="fg-card p-6">
           {!authChecked ? (
-            <p
-              className="text-small fg-muted"
-            >
+            <p className="text-small fg-muted inline-flex items-center gap-2">
+              <Spinner />
               Loading…
             </p>
           ) : !authedAs ? (
-            <div className="text-sm fg-ink">
+            <div className="text-small fg-ink" role="alert">
               <p className="mb-3">
                 The reset link is invalid or has expired.
               </p>
@@ -96,11 +93,8 @@ export default function UpdatePasswordPage() {
               </p>
             </div>
           ) : done ? (
-            <div
-              className="text-sm flex items-center gap-2"
-              style={{ color: 'var(--color-green)' }}
-            >
-              <span style={{ fontSize: 20 }}>✓</span>
+            <div className="text-small flex items-center gap-2 fg-tone-green" role="status">
+              <Icon icon={CircleCheck} size={20} />
               <span>Password updated. Redirecting to login…</span>
             </div>
           ) : (
@@ -108,8 +102,8 @@ export default function UpdatePasswordPage() {
               <p
                 className="text-small mb-4 fg-muted"
               >
-                You're updating the password for{' '}
-                <strong style={{ color: 'var(--color-ink)' }}>
+                You&rsquo;re updating the password for{' '}
+                <strong className="fg-ink">
                   {authedAs}
                 </strong>
                 .
@@ -127,14 +121,13 @@ export default function UpdatePasswordPage() {
                   required
                   autoFocus
                   minLength={8}
+                  aria-describedby="pw-help"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="fg-input"
                   disabled={busy}
                 />
-                <p
-                  className="text-meta mt-1 fg-muted"
-                >
+                <p id="pw-help" className="fg-helptext mt-1">
                   At least 8 characters.
                 </p>
               </div>
@@ -155,14 +148,9 @@ export default function UpdatePasswordPage() {
                 />
               </div>
 
-              <button
-                type="submit"
-                disabled={busy}
-                className="fg-btn-gold"
-                style={{ width: '100%' }}
-              >
-                {busy ? 'Saving…' : 'Update password'}
-              </button>
+              <Button type="submit" variant="gold" block loading={busy} disabled={busy}>
+                Update password
+              </Button>
             </form>
           )}
         </div>

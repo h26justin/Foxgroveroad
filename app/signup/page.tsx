@@ -1,6 +1,8 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { signup } from './actions'
+import { Sparkles } from 'lucide-react'
+import { Icon, SubmitButton } from '@/components/ui'
 
 export default async function SignupPage({
   searchParams,
@@ -23,32 +25,23 @@ export default async function SignupPage({
             className="mx-auto"
             style={{ display: 'block' }}
           />
-          <p
-            className="mt-3 text-label font-semibold tracking-wider"
-            style={{ color: '#8A6A00' }}
-          >
-            ✨ Welcome — set up your account
+          <p className="mt-3 text-label font-semibold tracking-wider fg-tone-gold inline-flex items-center gap-1.5">
+            <Icon icon={Sparkles} size={14} />
+            Welcome — set up your account
           </p>
         </div>
 
         {/* Card with gold border */}
         <div
-          className="rounded-[20px] bg-white p-8"
-          style={{
-            border: '1.5px solid rgba(200, 168, 75, 0.4)',
-            boxShadow: '0 4px 32px rgba(200, 168, 75, 0.15)',
-          }}
+          className="fg-card-elevated"
+          style={{ borderColor: 'var(--color-gold-border)' }}
         >
           <div className="mb-1 flex items-center gap-2.5">
-            <span
-              className="block h-2 w-2 shrink-0 rounded-full"
-              style={{ background: 'var(--color-gold-soft)' }}
-              aria-hidden="true"
-            />
-            <h2 className="text-xl font-bold">Create your account</h2>
+            <span className="fg-dot fg-tone-gold" aria-hidden="true" />
+            <h1 className="text-title">Create your account</h1>
           </div>
-          <p className="mb-6 text-meta text-[color:var(--color-muted)]">
-            You'll be able to request rooms and see who's staying.
+          <p className="mb-6 text-small fg-muted">
+            You&rsquo;ll be able to request rooms and see who&rsquo;s staying.
           </p>
 
           <form action={signup} className="space-y-5">
@@ -84,28 +77,26 @@ export default async function SignupPage({
                 type="password"
                 autoComplete="new-password"
                 minLength={6}
+                aria-describedby="password-help"
                 required
                 className="fg-input"
               />
-              <p className="fg-helptext">At least 6 characters.</p>
+              <p id="password-help" className="fg-helptext">At least 6 characters.</p>
             </div>
 
             {params.error && (
               <div className="fg-msg-error">{params.error}</div>
             )}
 
-            <button type="submit" className="fg-btn-primary">
+            <SubmitButton variant="gold" block size="lg">
               Create account
-            </button>
+            </SubmitButton>
           </form>
         </div>
 
-        <p className="mt-5 text-center text-meta text-[color:var(--color-muted)]">
+        <p className="mt-5 text-center text-small fg-muted">
           Already have an account?{' '}
-          <Link
-            href="/login"
-            className="font-semibold text-[color:var(--color-slate)] underline-offset-4 hover:underline"
-          >
+          <Link href="/login" className="fg-link font-semibold">
             Sign in
           </Link>
         </p>

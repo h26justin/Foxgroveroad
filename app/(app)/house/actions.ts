@@ -11,8 +11,10 @@
  */
 
 import * as requests from '@/lib/bookings/requests'
+import * as create from '@/lib/bookings/create'
 import * as beds from '@/lib/bookings/beds'
 import * as guestList from '@/lib/bookings/guest-list'
+import * as prearrival from '@/lib/bookings/prearrival'
 
 // ─── Requests ────────────────────────────────────────────────────────
 
@@ -41,7 +43,7 @@ export async function createBookingForUser(formData: FormData) {
 }
 
 export async function createBookingWithGuests(formData: FormData) {
-  return requests.createBookingWithGuests(formData)
+  return create.createBookingWithGuests(formData)
 }
 
 export async function deleteBookingPermanently(requestId: string) {
@@ -97,7 +99,7 @@ export async function togglePrearrivalCheck(
   roomId: string,
   shouldCheck: boolean,
 ) {
-  return beds.togglePrearrivalCheck(requestId, templateId, roomId, shouldCheck)
+  return prearrival.togglePrearrivalCheck(requestId, templateId, roomId, shouldCheck)
 }
 
 // ─── Guest list ──────────────────────────────────────────────────────

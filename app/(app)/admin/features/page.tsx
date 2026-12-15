@@ -1,5 +1,6 @@
 import { requireAdmin } from '@/lib/auth'
 import { FEATURES, getFeatureFlags } from '@/lib/feature-flags'
+import { PageHeader, SubmitButton } from '@/components/ui'
 import { setFeatureFlag } from './actions'
 
 export default async function FeaturesAdminPage({
@@ -15,20 +16,11 @@ export default async function FeaturesAdminPage({
 
   return (
     <div className="max-w-3xl">
-      <div className="mb-8">
-        <h1
-          className="text-3xl mb-2 fg-ink"
-        >
-          Features
-        </h1>
-        <p
-          className="text-small fg-muted"
-        >
-          Turn parts of the app on or off. Disabled features are hidden
-          for everyone (including admins). Data is preserved — flipping
-          a toggle back on restores access without any loss.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="Admin"
+        title="Features"
+        description="Turn parts of the app on or off. Disabled features are hidden for everyone (including admins). Data is preserved — flipping a toggle back on restores access without any loss."
+      />
 
       {sp.saved && <div className="fg-msg-success mb-6">Saved.</div>}
       {sp.error && <div className="fg-msg-error mb-6">{sp.error}</div>}
@@ -41,31 +33,11 @@ export default async function FeaturesAdminPage({
               <div className="flex items-start justify-between gap-4 flex-wrap">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 mb-1 flex-wrap">
-                    <span
-                      className="text-base fg-ink"
-                    >
-                      {feat.label}
-                    </span>
+                    <h2 className="text-lead fg-ink">{feat.label}</h2>
                     {enabled ? (
-                      <span
-                        className="fg-pill text-xs"
-                        style={{
-                          background: 'var(--color-green)',
-                          color: 'white',
-                        }}
-                      >
-                        on
-                      </span>
+                      <span className="fg-pill fg-pill-green">on</span>
                     ) : (
-                      <span
-                        className="fg-pill text-xs"
-                        style={{
-                          background: 'var(--color-warm)',
-                          color: 'var(--color-muted)',
-                        }}
-                      >
-                        off
-                      </span>
+                      <span className="fg-pill fg-pill-muted">off</span>
                     )}
                   </div>
                   <p
@@ -84,20 +56,9 @@ export default async function FeaturesAdminPage({
                     name="enabled"
                     value={enabled ? 'false' : 'true'}
                   />
-                  <button
-                    type="submit"
-                    className={enabled ? 'fg-btn-ghost' : 'fg-btn-gold'}
-                    style={{
-                      width: 'auto',
-                      padding: '8px 16px',
-                      fontSize: 13,
-                      ...(enabled
-                        ? { color: 'var(--color-red)' }
-                        : {}),
-                    }}
-                  >
+                  <SubmitButton variant={enabled ? 'ghost' : 'gold'} size="sm">
                     {enabled ? 'Turn off' : 'Turn on'}
-                  </button>
+                  </SubmitButton>
                 </form>
               </div>
             </div>
@@ -105,11 +66,9 @@ export default async function FeaturesAdminPage({
         })}
       </div>
 
-      <p
-        className="text-meta mt-6 fg-muted"
-      >
+      <p className="text-small mt-6 fg-muted">
         Note: turning a feature off hides its tab in the top navigation.
-        If a user is currently on a disabled page they'll be sent to the
+        If a user is currently on a disabled page they&rsquo;ll be sent to the
         Housekeeping page on their next click.
       </p>
     </div>

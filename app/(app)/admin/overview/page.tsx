@@ -13,7 +13,8 @@
  */
 
 import { redirect } from 'next/navigation'
-import Link from 'next/link'
+import { ArrowLeft, Check } from 'lucide-react'
+import { Button, Icon } from '@/components/ui'
 import { requireProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { todayISO, formatDate, nightsBetween } from '@/lib/dates'
@@ -21,6 +22,48 @@ import { floorLabelShort } from '@/lib/floors'
 import PrintButton from './PrintButton'
 
 const WINDOW_DAYS = 14
+
+type RoomRow = {
+  id: string
+  name: string
+  floor: number
+  room_type: string
+  is_owner_room: boolean | null
+}
+type RequestJoin = {
+  id: string
+  check_in: string
+  check_out: string
+  adults: number | null
+  children: number | null
+  notes: string | null
+  requested_by: string | null
+  profiles: { full_name: string | null } | null
+} | null
+type BookingRow = {
+  id: string
+  bed_id: string
+  request_id: string | null
+  check_in: string
+  check_out: string
+  guest_name: string | null
+  beds: { id: string; room_id: string; name: string | null } | null
+  request: RequestJoin
+}
+type GuestLinkRow = {
+  request_id: string
+  position: number
+  guests: { id: string; full_name: string | null } | null
+}
+type ChildRow = {
+  request_id: string
+  age_band: string | null
+  sleep_arrangement: string | null
+  position: number
+}
+type TemplateRow = { id: string; room_id: string; name: string; position: number }
+type CheckRow = { booking_request_id: string; template_id: string; room_id: string }
+const EMPTY = { data: [] as unknown[] }
 
 export const dynamic = 'force-dynamic' // always fresh
 
@@ -70,8 +113,8 @@ export default async function OverviewPage() {
       .order('check_in'),
   ])
 
-  const rooms = (roomsRes.data as any[]) ?? []
-  const bookings = (bookingsRes.data as any[]) ?? []
+  const rooms = (roomsRes.data ?? []) as unknown as RoomRow[]
+  const bookings = (bookingsRes.data ?? []) as unknown as BookingRow[]
 
   // Collect unique request IDs that touch the window — used for guest
   // and prearrival lookups
@@ -90,14 +133,14 @@ export default async function OverviewPage() {
             )
             .in('request_id', requestIds)
             .order('position')
-        : Promise.resolve({ data: [] } as any),
+        : Promise.resolve(EMPTY),
       requestIds.length > 0
         ? supabase
             .from('booking_request_children')
             .select('request_id, age_band, sleep_arrangement, position')
             .in('request_id', requestIds)
             .order('position')
-        : Promise.resolve({ data: [] } as any),
+        : Promise.resolve(EMPTY),
       supabase
         .from('prearrival_templates')
         .select('id, room_id, name, position')
@@ -107,19 +150,19 @@ export default async function OverviewPage() {
             .from('prearrival_checks')
             .select('booking_request_id, template_id, room_id')
             .in('booking_request_id', requestIds)
-        : Promise.resolve({ data: [] } as any),
+        : Promise.resolve(EMPTY),
     ])
 
-  const guestRows = (guestsRes.data as any[]) ?? []
-  const childRows = (childrenRes.data as any[]) ?? []
-  const prearrivalTemplates = (prearrivalTemplatesRes.data as any[]) ?? []
-  const prearrivalChecks = (prearrivalChecksRes.data as any[]) ?? []
+  const guestRows = (guestsRes.data ?? []) as unknown as GuestLinkRow[]
+  const childRows = (childrenRes.data ?? []) as unknown as ChildRow[]
+  const prearrivalTemplates = (prearrivalTemplatesRes.data ?? []) as unknown as TemplateRow[]
+  const prearrivalChecks = (prearrivalChecksRes.data ?? []) as unknown as CheckRow[]
 
   // ─── Index data ──────────────────────────────────────────────────
   // Bookings keyed by room — for grid + per-room sections
-  const bookingsByRoom = new Map<string, any[]>()
+  const bookingsByRoom = new Map<string, (BookingRow & { room_id: string })[]>()
   for (const b of bookings) {
-    const roomId = (b.beds as any)?.room_id
+    const roomId = b.beds?.room_id
     if (!roomId) continue
     const list = bookingsByRoom.get(roomId) ?? []
     list.push({ ...b, room_id: roomId })
@@ -130,13 +173,13 @@ export default async function OverviewPage() {
   const guestsByRequest = new Map<string, string[]>()
   for (const g of guestRows) {
     const list = guestsByRequest.get(g.request_id) ?? []
-    const name = (g.guests as any)?.full_name
+    const name = g.guests?.full_name
     if (name) list.push(name)
     guestsByRequest.set(g.request_id, list)
   }
 
   // Children keyed by request
-  const childrenByRequest = new Map<string, any[]>()
+  const childrenByRequest = new Map<string, ChildRow[]>()
   for (const c of childRows) {
     const list = childrenByRequest.get(c.request_id) ?? []
     list.push(c)
@@ -166,7 +209,7 @@ export default async function OverviewPage() {
   // Key: roomId|day → array of unique request labels
   const gridCells = new Map<string, Set<string>>()
   for (const b of bookings) {
-    const roomId = (b.beds as any)?.room_id
+    const roomId = b.beds?.room_id
     if (!roomId) continue
     const label = labelForBooking(b)
     for (const day of days) {
@@ -182,10 +225,10 @@ export default async function OverviewPage() {
   // ─── Per-room sections: bookings per room, grouped by request ────
   type RequestGroup = {
     requestId: string
-    bookings: any[] // multiple beds in same room, same request
-    request: any // the request row (notes, adults, children, requester)
+    bookings: BookingRow[] // multiple beds in same room, same request
+    request: RequestJoin // the request row (notes, adults, children, requester)
     guests: string[]
-    children: any[]
+    children: ChildRow[]
     prearrivalDone: number
     prearrivalTotal: number
   }
@@ -194,7 +237,7 @@ export default async function OverviewPage() {
   for (const room of rooms) {
     const roomBookings = bookingsByRoom.get(room.id) ?? []
     // Group by request_id
-    const byRequest = new Map<string, any[]>()
+    const byRequest = new Map<string, BookingRow[]>()
     for (const b of roomBookings) {
       const rid = b.request_id ?? `__solo_${b.id}`
       const list = byRequest.get(rid) ?? []
@@ -203,7 +246,7 @@ export default async function OverviewPage() {
     }
     const groups: RequestGroup[] = []
     for (const [requestId, bs] of byRequest.entries()) {
-      const request = (bs[0]?.request as any) ?? null
+      const request = bs[0]?.request ?? null
       const guests = guestsByRequest.get(requestId) ?? []
       const children = childrenByRequest.get(requestId) ?? []
       const prearrivalTotal = prearrivalTemplateCountByRoom.get(room.id) ?? 0
@@ -242,7 +285,7 @@ export default async function OverviewPage() {
   >()
   for (const b of bookings) {
     const requestId = b.request_id ?? `__solo_${b.id}`
-    const room = rooms.find((r) => r.id === (b.beds as any)?.room_id)
+    const room = rooms.find((r) => r.id === b.beds?.room_id)
     const roomName = room?.name ?? '—'
     const label = labelForBooking(b)
 
@@ -297,7 +340,7 @@ export default async function OverviewPage() {
         .ov-grid {
           width: 100%;
           border-collapse: collapse;
-          font-family: var(--font-mono, monospace);
+          font-family: var(--font-mono);
           font-size: 10px;
         }
         .ov-grid th, .ov-grid td {
@@ -311,14 +354,14 @@ export default async function OverviewPage() {
           font-weight: normal;
           color: var(--color-muted);
         }
-        .ov-grid td.is-today { background: rgba(168, 134, 46, 0.08); }
+        .ov-grid td.is-today { background: var(--color-gold-tint); }
         .ov-grid th.is-today {
           background: var(--color-amber);
-          color: white;
+          color: var(--color-on-accent);
         }
         .ov-grid .ov-room-cell {
           background: var(--color-cream);
-          font-family: var(--font-serif, Georgia);
+          font-family: var(--font-serif);
           font-size: 11px;
           color: var(--color-ink);
           width: 110px;
@@ -330,25 +373,25 @@ export default async function OverviewPage() {
           line-height: 1.3;
         }
         .ov-h1 {
-          font-family: var(--font-serif, Georgia);
+          font-family: var(--font-serif);
           font-size: 28px;
           color: var(--color-ink);
           margin: 0;
         }
         .ov-h2 {
-          font-family: var(--font-serif, Georgia);
+          font-family: var(--font-serif);
           font-size: 20px;
           color: var(--color-ink);
           margin: 0 0 8px 0;
         }
         .ov-h3 {
-          font-family: var(--font-serif, Georgia);
+          font-family: var(--font-serif);
           font-size: 16px;
           color: var(--color-ink);
           margin: 0 0 4px 0;
         }
         .ov-meta {
-          font-family: var(--font-mono, monospace);
+          font-family: var(--font-mono);
           font-size: 11px;
           color: var(--color-muted);
         }
@@ -374,13 +417,14 @@ export default async function OverviewPage() {
             flexWrap: 'wrap',
           }}
         >
-          <Link
+          <Button
             href="/dashboard"
-            className="fg-btn-ghost"
-            style={{ width: 'auto', padding: '6px 12px', fontSize: 13 }}
+            variant="ghost"
+            size="sm"
+            icon={<Icon icon={ArrowLeft} size={16} />}
           >
-            ← Dashboard
-          </Link>
+            Dashboard
+          </Button>
           <PrintButton />
         </div>
 
@@ -488,12 +532,12 @@ export default async function OverviewPage() {
                       const checkOut = firstBooking?.check_out ?? ''
                       const nights = nightsBetween(checkIn, checkOut)
                       const requesterName =
-                        (g.request?.profiles as any)?.full_name ?? '—'
+                        g.request?.profiles?.full_name ?? '—'
                       const adults = g.request?.adults ?? 0
                       const childCount =
                         g.request?.children ?? g.children.length
                       const bedNames = g.bookings
-                        .map((b: any) => (b.beds as any)?.name)
+                        .map((b) => b.beds?.name)
                         .filter(Boolean)
                       return (
                         <div className="ov-booking" key={g.requestId}>
@@ -551,7 +595,7 @@ export default async function OverviewPage() {
                               Children:{' '}
                               {g.children
                                 .map(
-                                  (c: any) =>
+                                  (c) =>
                                     `${c.age_band ?? '?'}${
                                       c.sleep_arrangement
                                         ? ` (${c.sleep_arrangement})`
@@ -575,7 +619,14 @@ export default async function OverviewPage() {
                             >
                               Prearrival prep: {g.prearrivalDone} /{' '}
                               {g.prearrivalTotal} done
-                              {g.prearrivalDone === g.prearrivalTotal && ' ✓'}
+                              {g.prearrivalDone === g.prearrivalTotal && (
+                                <Icon
+                                  icon={Check}
+                                  size={12}
+                                  label="complete"
+                                  className="inline-block ml-1 align-[-2px]"
+                                />
+                              )}
                             </div>
                           )}
                         </div>
@@ -677,12 +728,12 @@ export default async function OverviewPage() {
 // ─── Helpers ────────────────────────────────────────────────────────
 
 /** Human label for a booking — guest_name first, requester first name as fallback. */
-function labelForBooking(b: any): string {
+function labelForBooking(b: BookingRow): string {
   if (b.guest_name) {
     // Show first name only for compactness in the grid
     return String(b.guest_name).split(' ')[0]
   }
-  const requester = (b.request as any)?.profiles?.full_name
+  const requester = b.request?.profiles?.full_name
   if (requester) return String(requester).split(' ')[0]
   return 'Guest'
 }

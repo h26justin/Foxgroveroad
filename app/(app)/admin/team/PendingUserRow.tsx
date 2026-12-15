@@ -36,30 +36,12 @@ export default function PendingUserRow({
 
   return (
     <div
-      className="fg-card p-5"
-      style={{
-        borderLeftWidth: 4,
-        borderLeftStyle: 'solid',
-        borderLeftColor: 'var(--color-amber)',
-      }}
-    >
+      className="fg-card fg-card-accent-amber p-5">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <span
-              className="text-base fg-ink"
-            >
-              {fullName}
-            </span>
-            <span
-              className="fg-pill text-xs"
-              style={{
-                background: 'var(--color-amber)',
-                color: 'white',
-              }}
-            >
-              pending
-            </span>
+            <h3 className="text-lead fg-ink">{fullName}</h3>
+            <span className="fg-pill fg-pill-amber">pending</span>
           </div>
           <div
             className="text-meta mt-1 fg-muted"
@@ -83,6 +65,7 @@ export default function PendingUserRow({
               </span>
               <select
                 name="role"
+                aria-label={`Role for ${fullName}`}
                 defaultValue="family"
                 className="fg-input text-xs"
                 style={{ padding: '6px 10px', minWidth: 110 }}
@@ -110,8 +93,7 @@ export default function PendingUserRow({
             >
               <input type="hidden" name="profile_id" value={profileId} />
               <span
-                className="text-meta"
-                style={{ color: 'var(--color-red)' }}
+                className="text-meta fg-tone-red"
               >
                 Type <strong>{fullName}</strong> to reject:
               </span>
@@ -141,7 +123,7 @@ export default function PendingUserRow({
                       : undefined,
                   color:
                     confirmName.trim().toLowerCase() === fullName.toLowerCase()
-                      ? 'white'
+                      ? 'var(--color-on-accent)'
                       : 'var(--color-muted)',
                   opacity:
                     confirmName.trim().toLowerCase() === fullName.toLowerCase()

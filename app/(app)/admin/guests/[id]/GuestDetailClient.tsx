@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useId, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   updateGuest,
@@ -8,6 +8,15 @@ import {
   unlinkGuestFromProfile,
   deleteGuest,
 } from '../actions'
+import { CalendarDays, Link2, Phone, Trash2, Unlink } from 'lucide-react'
+import {
+  Button,
+  EmptyState,
+  Icon,
+  PageHeader,
+  useConfirm,
+  useToast,
+} from '@/components/ui'
 
 type LinkedProfile = {
   id: string
@@ -51,6 +60,8 @@ export default function GuestDetailClient({
 }) {
   const router = useRouter()
   const [, startTransition] = useTransition()
+  const confirm = useConfirm()
+  const toast = useToast()
 
   const [fullName, setFullName] = useState(guest.full_name)
   const [dietary, setDietary] = useState(guest.dietary_notes)
@@ -60,7 +71,6 @@ export default function GuestDetailClient({
   const [general, setGeneral] = useState(guest.general_notes)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [success, setSuccess] = useState<string | null>(null)
 
   const [linkingMode, setLinkingMode] = useState(false)
   const [linkProfileId, setLinkProfileId] = useState('')
@@ -75,7 +85,6 @@ export default function GuestDetailClient({
 
   async function handleSave() {
     setError(null)
-    setSuccess(null)
     if (!fullName.trim()) {
       setError('Name is required')
       return
@@ -95,7 +104,7 @@ export default function GuestDetailClient({
       setError(r.error)
       return
     }
-    setSuccess('Saved.')
+    toast.success('Guest notes saved.')
     startTransition(() => router.refresh())
   }
 
@@ -111,12 +120,17 @@ export default function GuestDetailClient({
     }
     setLinkingMode(false)
     setLinkProfileId('')
-    setSuccess('Linked to account.')
+    toast.success('Linked to account.')
     startTransition(() => router.refresh())
   }
 
   async function handleUnlink() {
-    if (!confirm('Unlink this guest from the account? Notes stay attached to the guest.')) return
+    const ok = await confirm({
+      title: 'Unlink this guest from the account?',
+      body: 'Notes stay attached to the guest.',
+      confirmLabel: 'Unlink',
+    })
+    if (!ok) return
     setBusy(true)
     setError(null)
     const r = await unlinkGuestFromProfile(guest.id)
@@ -125,17 +139,18 @@ export default function GuestDetailClient({
       setError(r.error)
       return
     }
-    setSuccess('Unlinked.')
+    toast.success('Unlinked.')
     startTransition(() => router.refresh())
   }
 
   async function handleDelete() {
-    if (
-      !confirm(
-        `Permanently delete the guest record for "${guest.full_name}"?\n\nNotes will be lost. Bed bookings that had this guest assigned will keep their text labels but won't link back.`,
-      )
-    )
-      return
+    const ok = await confirm({
+      title: `Delete the guest record for “${guest.full_name}”?`,
+      body: 'Notes will be lost. Bed bookings that had this guest assigned will keep their text labels but won’t link back.',
+      confirmLabel: 'Delete guest',
+      tone: 'danger',
+    })
+    if (!ok) return
     setBusy(true)
     setError(null)
     const r = await deleteGuest(guest.id)
@@ -148,41 +163,36 @@ export default function GuestDetailClient({
 
   return (
     <div>
-      {/* Header */}
-      <div className="mb-6">
-        <div className="flex items-center gap-2 mb-1 flex-wrap">
-          <h1
-            className="text-3xl fg-ink"
-          >
-            {guest.full_name}
-          </h1>
-          {guest.linked_profile && (
-            <span
-              className="fg-pill text-xs"
-              style={{
-                background: 'var(--color-warm)',
-                color: 'var(--color-muted)',
-              }}
-            >
-              🔗 {guest.linked_profile.role}
+      <PageHeader
+        back={{ href: '/admin/guests', label: 'All guests' }}
+        eyebrow="Guest"
+        title={guest.full_name}
+        description={
+          guest.linked_profile ? (
+            <span className="inline-flex flex-wrap items-center gap-2">
+              <span className="fg-pill fg-pill-muted fg-pill-icon">
+                <Icon icon={Link2} size={12} />
+                {guest.linked_profile.role}
+              </span>
+              {guest.linked_profile.phone && (
+                <a
+                  href={`tel:${guest.linked_profile.phone}`}
+                  className="fg-link inline-flex items-center gap-1"
+                >
+                  <Icon icon={Phone} size={14} />
+                  {guest.linked_profile.phone}
+                </a>
+              )}
             </span>
-          )}
-        </div>
-        {guest.linked_profile?.phone && (
-          <p
-            className="text-small fg-muted"
-          >
-            📱 {guest.linked_profile.phone}
-          </p>
-        )}
-      </div>
+          ) : undefined
+        }
+      />
 
       {error && <div className="fg-msg-error mb-4">{error}</div>}
-      {success && <div className="fg-msg-success mb-4">{success}</div>}
 
       {/* Account link card */}
       <section className="fg-card p-4 mb-6">
-        <h2 className="fg-section-label mb-2">Account link</h2>
+        <h2 className="fg-section-title">Account link</h2>
         {guest.linked_profile ? (
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
@@ -199,15 +209,15 @@ export default function GuestDetailClient({
                 bookings, and stay history merges across both sources.
               </div>
             </div>
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<Icon icon={Unlink} size={16} />}
               onClick={handleUnlink}
               disabled={busy}
-              className="fg-btn-ghost text-xs"
-              style={{ width: 'auto', padding: '6px 12px' }}
             >
               Unlink
-            </button>
+            </Button>
           </div>
         ) : linkingMode ? (
           <div className="space-y-3">
@@ -217,7 +227,11 @@ export default function GuestDetailClient({
               Link this guest to an account holder. Their stay history
               will merge.
             </p>
+            <label className="fg-sr-only" htmlFor="guest-link-profile">
+              Account to link
+            </label>
             <select
+              id="guest-link-profile"
               value={linkProfileId}
               onChange={(e) => setLinkProfileId(e.target.value)}
               className="fg-input"
@@ -230,26 +244,23 @@ export default function GuestDetailClient({
               ))}
             </select>
             <div className="flex gap-2">
-              <button
-                type="button"
+              <Button
+                variant="gold"
                 onClick={handleLink}
+                loading={busy}
                 disabled={busy || !linkProfileId}
-                className="fg-btn-gold"
-                style={{ width: 'auto', padding: '8px 16px' }}
               >
-                {busy ? 'Linking…' : 'Link'}
-              </button>
-              <button
-                type="button"
+                Link
+              </Button>
+              <Button
+                variant="ghost"
                 onClick={() => {
                   setLinkingMode(false)
                   setLinkProfileId('')
                 }}
-                className="fg-btn-ghost"
-                style={{ width: 'auto', padding: '8px 14px' }}
               >
                 Cancel
-              </button>
+              </Button>
             </div>
           </div>
         ) : (
@@ -261,14 +272,14 @@ export default function GuestDetailClient({
               Link them if they sign up later.
             </p>
             {linkableProfiles.length > 0 && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<Icon icon={Link2} size={16} />}
                 onClick={() => setLinkingMode(true)}
-                className="fg-btn-ghost text-xs"
-                style={{ width: 'auto', padding: '6px 12px' }}
               >
                 Link to account
-              </button>
+              </Button>
             )}
           </div>
         )}
@@ -276,11 +287,14 @@ export default function GuestDetailClient({
 
       {/* Edit form */}
       <section className="mb-8">
-        <h2 className="fg-section-label mb-3">Notes</h2>
+        <h2 className="fg-section-title">Notes</h2>
         <div className="fg-card p-5 space-y-4">
           <div>
-            <label className="fg-label">Name</label>
+            <label className="fg-label" htmlFor="guest-full-name">
+              Name
+            </label>
             <input
+              id="guest-full-name"
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
@@ -291,7 +305,7 @@ export default function GuestDetailClient({
 
           <NoteField
             label="Allergies / medical"
-            hint="Important — flagged separately so it doesn't get lost."
+            hint="Important — flagged separately so it doesn’t get lost."
             value={allergies}
             onChange={setAllergies}
             rows={2}
@@ -300,7 +314,7 @@ export default function GuestDetailClient({
           />
           <NoteField
             label="Dietary notes"
-            hint="What they don't eat, what they prefer."
+            hint="What they don’t eat, what they prefer."
             value={dietary}
             onChange={setDietary}
             rows={2}
@@ -332,15 +346,14 @@ export default function GuestDetailClient({
           />
 
           <div className="flex items-center gap-3 pt-2">
-            <button
-              type="button"
+            <Button
+              variant="gold"
               onClick={handleSave}
+              loading={busy}
               disabled={busy || !isDirty}
-              className="fg-btn-gold"
-              style={{ width: 'auto', padding: '8px 18px' }}
             >
-              {busy ? 'Saving…' : 'Save'}
-            </button>
+              Save
+            </Button>
             {isDirty && !busy && (
               <span
                 className="text-meta fg-muted"
@@ -354,16 +367,10 @@ export default function GuestDetailClient({
 
       {/* Stay history */}
       <section className="mb-8">
-        <h2 className="fg-section-label mb-3">Stay history</h2>
+        <h2 className="fg-section-title">Stay history</h2>
 
         {stays.length === 0 ? (
-          <div className="fg-card p-6 text-center">
-            <p
-              className="text-sm fg-muted"
-            >
-              No stays recorded yet.
-            </p>
-          </div>
+          <EmptyState icon={CalendarDays} title="No stays recorded yet" compact />
         ) : (
           <div className="space-y-2">
             {stays.map((s) => (
@@ -375,19 +382,15 @@ export default function GuestDetailClient({
 
       {/* Danger zone */}
       <section>
-        <button
-          type="button"
+        <Button
+          variant="danger"
+          size="sm"
+          icon={<Icon icon={Trash2} size={16} />}
           onClick={handleDelete}
           disabled={busy}
-          className="fg-btn-ghost text-xs"
-          style={{
-            width: 'auto',
-            padding: '6px 12px',
-            color: 'var(--color-red)',
-          }}
         >
           Delete guest record
-        </button>
+        </Button>
       </section>
     </div>
   )
@@ -399,10 +402,10 @@ function StayRow({ stay }: { stay: Stay }) {
   const nights = Math.round((co.getTime() - ci.getTime()) / 86400000)
 
   const statusMeta: Record<string, { label: string; cls: string }> = {
-    approved: { label: '✓ Approved', cls: 'fg-pill-success' },
-    pending: { label: '⏳ Pending', cls: 'fg-pill-amber' },
-    cancelled: { label: '✕ Cancelled', cls: 'fg-pill-muted' },
-    declined: { label: '✕ Declined', cls: 'fg-pill-muted' },
+    approved: { label: 'Approved', cls: 'fg-pill-green' },
+    pending: { label: 'Pending', cls: 'fg-pill-amber' },
+    cancelled: { label: 'Cancelled', cls: 'fg-pill-muted' },
+    declined: { label: 'Declined', cls: 'fg-pill-muted' },
   }
   const m = statusMeta[stay.status] ?? {
     label: stay.status,
@@ -438,13 +441,13 @@ function StayRow({ stay }: { stay: Stay }) {
           </div>
           {stay.notes && (
             <div
-              className="text-xs mt-2 italic fg-ink"
+              className="text-meta mt-2 italic fg-ink"
             >
               &ldquo;{stay.notes}&rdquo;
             </div>
           )}
         </div>
-        <span className={`fg-pill ${m.cls} text-xs`}>{m.label}</span>
+        <span className={`fg-pill ${m.cls}`}>{m.label}</span>
       </div>
     </div>
   )
@@ -467,15 +470,18 @@ function NoteField({
   max: number
   emphasis?: boolean
 }) {
+  const id = useId()
   return (
     <div>
       <label
-        className="fg-label"
-        style={emphasis ? { color: 'var(--color-amber)' } : undefined}
+        htmlFor={id}
+        className={`fg-label${emphasis ? ' fg-tone-amber' : ''}`}
       >
         {label}
       </label>
       <textarea
+        id={id}
+        aria-describedby={`${id}-hint`}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         rows={rows}
@@ -486,7 +492,7 @@ function NoteField({
       <div
         className="text-meta mt-1 flex justify-between fg-muted"
       >
-        <span>{hint}</span>
+        <span id={`${id}-hint`}>{hint}</span>
         <span>
           {value.length}/{max}
         </span>

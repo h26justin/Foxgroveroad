@@ -1,10 +1,13 @@
-import Link from 'next/link'
 import { requireAdmin } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import {
   addTemplate,
   removeTemplate,
 } from './actions'
+import { BedDouble, ClipboardCheck, X } from 'lucide-react'
+import { EmptyState, Icon, PageHeader, SubmitButton } from '@/components/ui'
+
+type TemplateRow = { id: string; room_id: string; name: string; position: number }
 
 export default async function PrearrivalTemplatesPage({
   searchParams,
@@ -34,31 +37,20 @@ export default async function PrearrivalTemplatesPage({
   const rooms = roomsRes.data
   const templates = templatesRes.data
 
-  const templatesByRoom = new Map<string, any[]>()
-  for (const t of templates ?? []) {
+  const templatesByRoom = new Map<string, TemplateRow[]>()
+  for (const t of (templates ?? []) as TemplateRow[]) {
     if (!templatesByRoom.has(t.room_id)) templatesByRoom.set(t.room_id, [])
     templatesByRoom.get(t.room_id)!.push(t)
   }
 
   return (
     <div>
-      <div className="mb-6">
-        <Link
-          href="/house"
-          className="text-meta inline-flex items-center gap-1 mb-3 fg-muted"
-        >
-          ← House
-        </Link>
-        <h1
-          className="text-2xl md:text-3xl mb-2 fg-ink"
-        >
-          Pre-arrival templates
-        </h1>
-        <p className="text-small fg-muted">
-          Per-room checklist of things to verify before a guest arrives.
-          Cleaners tick these off in the bedroom organiser.
-        </p>
-      </div>
+      <PageHeader
+        back={{ href: '/house', label: 'House' }}
+        eyebrow="Admin"
+        title="Pre-arrival templates"
+        description="Per-room checklist of things to verify before a guest arrives. Cleaners tick these off in the bedroom organiser."
+      />
 
       {sp.saved && <div className="fg-msg-success mb-4">Saved.</div>}
       {sp.error && <div className="fg-msg-error mb-4">{sp.error}</div>}
@@ -68,10 +60,9 @@ export default async function PrearrivalTemplatesPage({
           const roomTemplates = templatesByRoom.get(room.id) ?? []
           return (
             <section key={room.id} className="fg-card p-5">
-              <h2
-                className="text-lg mb-3 fg-ink"
-              >
-                🛏 {room.name}
+              <h2 className="text-title mb-3 fg-ink inline-flex items-center gap-2">
+                <Icon icon={BedDouble} size={20} className="fg-muted" />
+                {room.name}
               </h2>
 
               {roomTemplates.length === 0 ? (
@@ -85,8 +76,8 @@ export default async function PrearrivalTemplatesPage({
                   {roomTemplates.map((t) => (
                     <li
                       key={t.id}
-                      className="flex items-center justify-between gap-3 py-2 border-b"
-                      style={{ borderColor: 'var(--color-warm)' }}
+                      className="flex items-center justify-between gap-3 py-1 border-b"
+                      style={{ borderColor: 'var(--color-border)' }}
                     >
                       <span className="text-small">{t.name}</span>
                       <form action={removeTemplate}>
@@ -95,13 +86,16 @@ export default async function PrearrivalTemplatesPage({
                           name="template_id"
                           value={t.id}
                         />
-                        <button
-                          type="submit"
-                          className="text-meta"
-                          style={{ color: 'var(--color-red)' }}
+                        <SubmitButton
+                          variant="ghost"
+                          size="sm"
+                          iconOnly
+                          icon={<Icon icon={X} size={16} />}
+                          aria-label={`Remove “${t.name}”`}
+                          className="fg-tone-red"
                         >
                           Remove
-                        </button>
+                        </SubmitButton>
                       </form>
                     </li>
                   ))}
@@ -110,7 +104,11 @@ export default async function PrearrivalTemplatesPage({
 
               <form action={addTemplate} className="flex items-center gap-2">
                 <input type="hidden" name="room_id" value={room.id} />
+                <label className="fg-sr-only" htmlFor={`tpl-${room.id}`}>
+                  New checklist item for {room.name}
+                </label>
                 <input
+                  id={`tpl-${room.id}`}
                   name="name"
                   type="text"
                   required
@@ -118,13 +116,7 @@ export default async function PrearrivalTemplatesPage({
                   className="fg-input"
                   style={{ flex: 1 }}
                 />
-                <button
-                  type="submit"
-                  className="fg-btn-gold text-xs"
-                  style={{ width: 'auto', padding: '10px 16px' }}
-                >
-                  Add
-                </button>
+                <SubmitButton variant="gold">Add</SubmitButton>
               </form>
             </section>
           )
@@ -132,11 +124,7 @@ export default async function PrearrivalTemplatesPage({
       </div>
 
       {(rooms ?? []).length === 0 && (
-        <div className="fg-card p-8 text-center">
-          <p className="text-sm fg-muted">
-            No bedrooms yet.
-          </p>
-        </div>
+        <EmptyState icon={ClipboardCheck} title="No bedrooms yet" />
       )}
     </div>
   )

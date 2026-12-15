@@ -2,6 +2,8 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import { X } from 'lucide-react'
+import { Icon, useConfirm } from '@/components/ui'
 import { logMyHours, deleteMyHourLog } from './log-hours-actions'
 
 type LogRow = {
@@ -23,6 +25,7 @@ export default function LogHoursWidget({
   today: string
 }) {
   const router = useRouter()
+  const confirm = useConfirm()
   const [date, setDate] = useState(today)
   const [hours, setHours] = useState('')
   const [notes, setNotes] = useState('')
@@ -54,8 +57,9 @@ export default function LogHoursWidget({
     })
   }
 
-  function remove(id: string) {
-    if (!confirm('Remove this entry?')) return
+  async function remove(id: string) {
+    const ok = await confirm({ title: 'Remove this entry?', confirmLabel: 'Remove', tone: 'danger' })
+    if (!ok) return
     startTransition(async () => {
       const r = await deleteMyHourLog(id)
       if (r.error) {
@@ -165,7 +169,7 @@ export default function LogHoursWidget({
               <div
                 key={l.id}
                 className="flex items-center justify-between text-sm py-1"
-                style={{ borderBottom: '1px solid rgba(0,0,0,0.05)' }}
+                style={{ borderBottom: '1px solid var(--color-border)' }}
               >
                 <span style={{ color: 'var(--color-muted)', minWidth: 90 }}>
                   {l.date}
@@ -189,7 +193,7 @@ export default function LogHoursWidget({
                     padding: '2px 6px',
                   }}
                 >
-                  ✕
+                  <Icon icon={X} size={14} />
                 </button>
               </div>
             ))}

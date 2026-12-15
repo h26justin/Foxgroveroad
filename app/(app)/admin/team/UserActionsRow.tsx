@@ -95,15 +95,14 @@ export default function UserActionsRow({
         <input type="hidden" name="profile_id" value={profileId} />
         <input type="hidden" name="should_ban" value="true" />
         <span
-          className="text-meta"
-          style={{ color: 'var(--color-red)' }}
+          className="text-meta fg-tone-red"
         >
-          Disable {fullName}'s account? They won't be able to sign in.
+          Disable {fullName}&rsquo;s account? They won&rsquo;t be able to sign in.
         </span>
         <button
           type="submit"
           className="fg-btn-ghost text-xs"
-          style={{ ...btn, background: 'var(--color-red)', color: 'white' }}
+          style={{ ...btn, background: 'var(--color-red)', color: 'var(--color-on-accent)' }}
         >
           Yes, disable
         </button>
@@ -127,7 +126,7 @@ export default function UserActionsRow({
         <span
           className="text-meta fg-muted"
         >
-          Re-enable {fullName}'s account?
+          Re-enable {fullName}&rsquo;s account?
         </span>
         <button type="submit" className="fg-btn-gold text-xs" style={btn}>
           Yes, enable
@@ -191,8 +190,7 @@ export default function UserActionsRow({
       >
         <input type="hidden" name="profile_id" value={profileId} />
         <span
-          className="text-meta"
-          style={{ color: 'var(--color-red)' }}
+          className="text-meta fg-tone-red"
         >
           Type <strong>{fullName}</strong> to confirm:
         </span>
@@ -215,7 +213,7 @@ export default function UserActionsRow({
           style={{
             ...btn,
             background: nameMatches ? 'var(--color-red)' : undefined,
-            color: nameMatches ? 'white' : 'var(--color-muted)',
+            color: nameMatches ? 'var(--color-on-accent)' : 'var(--color-muted)',
             opacity: nameMatches ? 1 : 0.6,
             cursor: nameMatches ? 'pointer' : 'not-allowed',
           }}

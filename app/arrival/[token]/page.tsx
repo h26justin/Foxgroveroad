@@ -2,6 +2,34 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { asSettingsMap } from '@/lib/house-settings'
+import {
+  BedDouble,
+  CookingPot,
+  Heart,
+  Info,
+  MapPin,
+  Wifi,
+  type LucideIcon,
+} from 'lucide-react'
+import { Icon } from '@/components/ui'
+
+type BookingRow = {
+  id: string
+  check_in: string
+  check_out: string
+  adults: number | null
+  children: number | null
+  notes: string | null
+  requested_by: string | null
+  requester: { full_name: string | null } | null
+  arrival_token_expires_at?: string | null
+  arrival_note?: string | null
+}
+type BedRow = {
+  id: string
+  guest_name: string | null
+  beds: { name: string | null; rooms: { name: string | null; floor: number | null } | null } | null
+}
 
 /**
  * Public arrival packet for a guest. Reached via a per-booking opaque
@@ -69,7 +97,7 @@ export default async function ArrivalPacketPage({
 
   const booking = res.data
   if (!booking) notFound()
-  const b = booking as any
+  const b = booking as unknown as BookingRow
   if (isExpired(b.check_out, b.arrival_token_expires_at)) notFound()
 
   const [settingsRes, bedsRes] = await Promise.all([
@@ -83,124 +111,99 @@ export default async function ArrivalPacketPage({
       .eq('status', 'approved'),
   ])
 
-  const settings = asSettingsMap((settingsRes.data as any[]) ?? [])
-  const beds = (bedsRes.data as any[]) ?? []
+  const settings = asSettingsMap((settingsRes.data ?? []) as { key: string; value: string }[])
+  const beds = (bedsRes.data ?? []) as unknown as BedRow[]
 
-  const requesterName: string =
-    (b.requester as any)?.full_name?.split(' ')[0] ?? 'guest'
+  const requesterName: string = b.requester?.full_name?.split(' ')[0] ?? 'guest'
 
   const checkInDate = new Date(b.check_in + 'T00:00:00')
   const checkOutDate = new Date(b.check_out + 'T00:00:00')
-  const formatDate = (d: Date) =>
-    d.toLocaleDateString('en-GB', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-    })
+  const nights = Math.round((checkOutDate.getTime() - checkInDate.getTime()) / 86400000)
+  const houseName = settings.address || 'Foxgrove Road'
+  const mapsHref = settings.address
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(settings.address)}`
+    : null
 
   return (
-    <main
-      style={{
-        background: 'var(--color-cream)',
-        // v44: 100dvh + safe-area-insets so iPhone home-indicator and
-        // dynamic island don't clip the content. This is the page guests
-        // open on their phone, so a clean mobile render matters.
-        minHeight: '100dvh',
-        padding:
-          'max(40px, env(safe-area-inset-top)) 16px max(40px, env(safe-area-inset-bottom))',
-      }}
-    >
-      <div
-        style={{
-          maxWidth: 560,
-          margin: '0 auto',
-          background: 'white',
-          borderRadius: 20,
-          padding: 32,
-          boxShadow: '0 4px 32px rgba(0,0,0,0.06)',
-        }}
-      >
-        <h1
-          style={{
-            fontSize: 32,
-            color: 'var(--color-ink)',
-            marginBottom: 4,
-          }}
-        >
-          Welcome, {requesterName}
-        </h1>
-        <p
-          style={{
-            color: 'var(--color-muted)',
-            fontSize: 14,
-            marginBottom: 32,
-          }}
-        >
-          Your stay at {settings.address || 'Foxgrove Road'} —{' '}
-          {formatDate(checkInDate)} to {formatDate(checkOutDate)}
-        </p>
+    <main className="fg-arrival">
+      <div className="fg-arrival-inner">
+        <header className="fg-arrival-hero">
+          <p className="fg-arrival-eyebrow">Your stay at {houseName}</p>
+          <h1 className="fg-arrival-title">Welcome, {requesterName}</h1>
 
-        <Section title="Check-in">
-          <Row label="Arrive after" value={settings.check_in_time || '3pm'} />
-          <Row label="Leave by" value={settings.check_out_time || '11am'} />
-          {settings.address && (
-            <Row label="Address" value={settings.address} mono />
-          )}
-        </Section>
+          <div className="fg-arrival-dates" aria-label="Your dates">
+            <DateTile label="Arrive" date={checkInDate} time={settings.check_in_time || '3pm'} timePrefix="after" />
+            <div className="fg-arrival-nights" aria-hidden="true">
+              <span className="fg-num">{nights}</span>
+              <span>night{nights === 1 ? '' : 's'}</span>
+            </div>
+            <DateTile label="Leave" date={checkOutDate} time={settings.check_out_time || '11am'} timePrefix="by" />
+          </div>
+        </header>
+
+        {settings.address && (
+          <Section icon={MapPin} title="Address">
+            <p className="fg-arrival-address">{settings.address}</p>
+            {mapsHref && (
+              <a
+                href={mapsHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="fg-arrival-action"
+              >
+                <Icon icon={MapPin} size={16} />
+                Open in Maps
+              </a>
+            )}
+          </Section>
+        )}
 
         {(settings.wifi_ssid || settings.wifi_password) && (
-          <Section title="WiFi">
-            {settings.wifi_ssid && (
-              <Row label="Network" value={settings.wifi_ssid} mono />
-            )}
-            {settings.wifi_password && (
-              <Row label="Password" value={settings.wifi_password} mono />
-            )}
+          <Section icon={Wifi} title="WiFi">
+            <dl className="fg-arrival-rows">
+              {settings.wifi_ssid && <Row label="Network" value={settings.wifi_ssid} copyable />}
+              {settings.wifi_password && <Row label="Password" value={settings.wifi_password} copyable />}
+            </dl>
           </Section>
         )}
 
         {beds.length > 0 && (
-          <Section title="Your rooms">
-            {beds.map((bed: any) => {
-              const roomName = bed.beds?.rooms?.name ?? 'Room'
-              const bedName = bed.beds?.name ?? 'bed'
-              return (
-                <Row
-                  key={bed.id}
-                  label={bed.guest_name ?? 'Guest'}
-                  value={`${roomName} — ${bedName}`}
-                />
-              )
-            })}
-          </Section>
-        )}
-
-        {settings.fridge_notes && (
-          <Section title="In the kitchen">
-            <Paragraph>{settings.fridge_notes}</Paragraph>
+          <Section icon={BedDouble} title="Where you’re sleeping">
+            <dl className="fg-arrival-rows">
+              {beds.map((bed) => {
+                const roomName = bed.beds?.rooms?.name ?? 'Room'
+                const bedName = bed.beds?.name ?? 'bed'
+                return (
+                  <Row
+                    key={bed.id}
+                    label={bed.guest_name ?? 'Guest'}
+                    value={`${roomName} · ${bedName}`}
+                  />
+                )
+              })}
+            </dl>
           </Section>
         )}
 
         {b.arrival_note && (
-          <Section title="A note for you">
+          <Section icon={Heart} title="A note for you" tone="gold">
             <Paragraph>{b.arrival_note}</Paragraph>
           </Section>
         )}
 
+        {settings.fridge_notes && (
+          <Section icon={CookingPot} title="In the kitchen">
+            <Paragraph>{settings.fridge_notes}</Paragraph>
+          </Section>
+        )}
+
         {settings.arrival_notes && (
-          <Section title="A few more things">
+          <Section icon={Info} title="A few more things">
             <Paragraph>{settings.arrival_notes}</Paragraph>
           </Section>
         )}
 
-        <p
-          style={{
-            marginTop: 32,
-            color: 'var(--color-muted)',
-            fontSize: 12,
-            textAlign: 'center',
-          }}
-        >
+        <p className="fg-arrival-footer">
           Questions? Just reply to the message you got with this link.
         </p>
       </div>
@@ -208,30 +211,53 @@ export default async function ArrivalPacketPage({
   )
 }
 
+function DateTile({
+  label,
+  date,
+  time,
+  timePrefix,
+}: {
+  label: string
+  date: Date
+  time: string
+  timePrefix: string
+}) {
+  return (
+    <div className="fg-arrival-date">
+      <span className="fg-arrival-date-label">{label}</span>
+      <span className="fg-arrival-date-day">
+        {date.toLocaleDateString('en-GB', { weekday: 'short' })}
+      </span>
+      <span className="fg-arrival-date-num">
+        {date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+      </span>
+      <span className="fg-arrival-date-time">
+        {timePrefix} {time}
+      </span>
+    </div>
+  )
+}
+
 function Section({
+  icon,
   title,
+  tone,
   children,
 }: {
+  icon: LucideIcon
   title: string
+  tone?: 'gold'
   children: React.ReactNode
 }) {
   return (
-    <section style={{ marginBottom: 28 }}>
-      <h2
-        style={{
-          fontSize: 11,
-          textTransform: 'uppercase',
-          letterSpacing: '0.08em',
-          color: 'var(--color-muted)',
-          marginBottom: 12,
-          fontWeight: 600,
-        }}
-      >
+    <section className={`fg-arrival-card${tone === 'gold' ? ' fg-arrival-card--gold' : ''}`}>
+      <h2 className="fg-arrival-card-title">
+        <span className="fg-icon-chip fg-icon-chip--sm" aria-hidden="true">
+          <Icon icon={icon} size={16} />
+        </span>
         {title}
       </h2>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {children}
-      </div>
+      {children}
     </section>
   )
 }
@@ -239,52 +265,20 @@ function Section({
 function Row({
   label,
   value,
-  mono = false,
+  copyable = false,
 }: {
   label: string
   value: string
-  mono?: boolean
+  copyable?: boolean
 }) {
   return (
-    <div
-      style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        gap: 12,
-        alignItems: 'baseline',
-        borderBottom: '1px solid rgba(0,0,0,0.06)',
-        paddingBottom: 8,
-      }}
-    >
-      <span style={{ color: 'var(--color-muted)', fontSize: 13 }}>
-        {label}
-      </span>
-      <span
-        style={{
-          color: 'var(--color-ink)',
-          fontSize: 14,
-          textAlign: 'right',
-          fontFamily: mono ? 'ui-monospace, monospace' : 'inherit',
-          wordBreak: 'break-all',
-        }}
-      >
-        {value}
-      </span>
+    <div className="fg-arrival-row">
+      <dt>{label}</dt>
+      <dd className={copyable ? 'fg-arrival-copy' : undefined}>{value}</dd>
     </div>
   )
 }
 
 function Paragraph({ children }: { children: React.ReactNode }) {
-  return (
-    <p
-      style={{
-        color: 'var(--color-ink)',
-        fontSize: 14,
-        lineHeight: 1.55,
-        whiteSpace: 'pre-wrap',
-      }}
-    >
-      {children}
-    </p>
-  )
+  return <p className="fg-arrival-paragraph">{children}</p>
 }
