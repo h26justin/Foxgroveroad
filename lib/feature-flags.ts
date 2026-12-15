@@ -96,12 +96,13 @@ export const getFeatureFlags = cache(
         return defaultFlagMap()
       }
       const map = defaultFlagMap()
-      for (const row of (data as any[]) ?? []) {
+      for (const row of (data as { name: string; enabled: boolean | null }[] | null) ?? []) {
         map[row.name] = !!row.enabled
       }
       return map
-    } catch (err: any) {
-      console.error('[features] threw:', err?.message ?? err)
+    } catch (err: unknown) {
+      const message = (err as { message?: unknown } | null | undefined)?.message
+      console.error('[features] threw:', message ?? err)
       return defaultFlagMap()
     }
   },

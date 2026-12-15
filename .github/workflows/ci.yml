@@ -25,11 +25,8 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      # TODO: drop continue-on-error once the remaining lint errors outside
-      # house/housekeeping/admin-bookings/lib/bookings are cleaned up.
       - name: Lint
         run: npm run lint
-        continue-on-error: true
 
       - name: Unit tests
         run: npm test

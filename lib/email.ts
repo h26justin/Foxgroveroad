@@ -70,7 +70,8 @@ export async function sendEmail(opts: {
       }
     }
     return { ok: true }
-  } catch (err: any) {
-    return { ok: false, error: err?.message ?? 'fetch failed' }
+  } catch (err: unknown) {
+    const message = (err as { message?: string } | null | undefined)?.message
+    return { ok: false, error: message ?? 'fetch failed' }
   }
 }

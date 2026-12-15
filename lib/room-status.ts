@@ -43,11 +43,35 @@ const STALENESS_DAYS = 7
  * task completions are all readable to admin/cleaner/family by your
  * existing policies, so this works for any authed page.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+/** Thenable filter chain — the subset of the PostgREST builder used here. */
+interface RoomStatusFilterChain {
+  eq(column: string, value: unknown): RoomStatusFilterChain
+  gte(column: string, value: unknown): RoomStatusFilterChain
+  then(onfulfilled: (value: { data: unknown[] | null }) => unknown): unknown
+}
+
+/** Minimal structural view of a Supabase client (real or test fake). */
+interface RoomStatusClient {
+  from(table: string): { select(columns: string): RoomStatusFilterChain }
+}
+
+type RoomRef = { id: string }
+type BookingRef = {
+  check_in: string
+  check_out: string
+  guest_name: string | null
+  beds: { room_id: string | null } | null
+}
+type TemplateRef = { id: string; room_id: string | null }
+type CompletionRef = { task_template_id: string | null; completed_at_date: string }
+
 export async function getAllRoomStatuses(
-  supabase: any,
+  client: { from(table: string): unknown },
   today: string,
 ): Promise<Map<string, RoomStatusInfo>> {
+  // Accepts any Supabase client (typed or untyped) or a test fake; the
+  // structural cast avoids deep generic instantiation on the real client.
+  const supabase = client as RoomStatusClient
   const stalenessFrom = (() => {
     const d = new Date(today + 'T00:00:00')
     d.setDate(d.getDate() - STALENESS_DAYS)
@@ -80,14 +104,10 @@ export async function getAllRoomStatuses(
         .gte('completed_at_date', stalenessFrom),
     ])
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const rooms = (roomsRes.data ?? []) as any[]
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const bookings = (bookingsRes.data ?? []) as any[]
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const templates = (templatesRes.data ?? []) as any[]
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const completions = (completionsRes.data ?? []) as any[]
+  const rooms = (roomsRes.data ?? []) as RoomRef[]
+  const bookings = (bookingsRes.data ?? []) as BookingRef[]
+  const templates = (templatesRes.data ?? []) as TemplateRef[]
+  const completions = (completionsRes.data ?? []) as CompletionRef[]
 
   // Index turnaround templates by room
   const templatesByRoom = new Map<string, string[]>()
@@ -112,7 +132,7 @@ export async function getAllRoomStatuses(
   const occupiedNow = new Map<string, string | null>() // roomId → guest name
   const lastCheckoutByRoom = new Map<string, string>() // roomId → date
   for (const b of bookings) {
-    const roomId = (b.beds as any)?.room_id
+    const roomId = b.beds?.room_id
     if (!roomId) continue
 
     if (b.check_in <= today && b.check_out > today) {

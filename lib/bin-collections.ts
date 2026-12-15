@@ -2,6 +2,10 @@ import 'server-only'
 import { after } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import type { Database, Json } from '@/lib/supabase/database.types'
+
+type BinCacheDbRow = Database['public']['Tables']['bin_calendar_cache']['Row']
+type BinCacheUpdate = Database['public']['Tables']['bin_calendar_cache']['Update']
 
 export type BinEvent = {
   /** YYYY-MM-DD */
@@ -39,13 +43,14 @@ export async function getBinCache(): Promise<BinCacheRow> {
       error: null,
     }
   }
+  const row = data as Pick<BinCacheDbRow, 'source_url' | 'events' | 'fetched_at' | 'error'>
   return {
-    source_url: (data as any).source_url ?? null,
-    events: Array.isArray((data as any).events)
-      ? ((data as any).events as BinEvent[])
+    source_url: row.source_url ?? null,
+    events: Array.isArray(row.events)
+      ? (row.events as unknown as BinEvent[])
       : [],
-    fetched_at: (data as any).fetched_at,
-    error: (data as any).error ?? null,
+    fetched_at: row.fetched_at,
+    error: row.error ?? null,
   }
 }
 
@@ -104,7 +109,7 @@ export async function refreshBinCacheIfStale(force = false): Promise<BinCacheRow
     .select('value')
     .eq('key', 'bin_calendar_url')
     .maybeSingle()
-  const url = ((setting as any)?.value ?? '').trim()
+  const url = ((setting as { value: string | null } | null)?.value ?? '').trim()
 
   if (!url) {
     const row: BinCacheRow = {
@@ -121,7 +126,7 @@ export async function refreshBinCacheIfStale(force = false): Promise<BinCacheRow
         error: row.error,
         fetched_at: row.fetched_at,
         updated_at: row.fetched_at,
-      } as any)
+      } satisfies BinCacheUpdate)
       .eq('id', 'singleton')
     return row
   }
@@ -150,8 +155,8 @@ export async function refreshBinCacheIfStale(force = false): Promise<BinCacheRow
       const text = await res.text()
       events = parseIcsEvents(text)
     }
-  } catch (err: any) {
-    error = err?.message ?? 'fetch failed'
+  } catch (err: unknown) {
+    error = (err as { message?: string } | null | undefined)?.message ?? 'fetch failed'
   }
 
   const fetched_at = new Date().toISOString()
@@ -159,11 +164,11 @@ export async function refreshBinCacheIfStale(force = false): Promise<BinCacheRow
     .from('bin_calendar_cache')
     .update({
       source_url: icsUrl,
-      events: events,
+      events: events as unknown as NonNullable<Json>,
       error,
       fetched_at,
       updated_at: fetched_at,
-    } as any)
+    } satisfies BinCacheUpdate)
     .eq('id', 'singleton')
 
   return { source_url: icsUrl, events, fetched_at, error }

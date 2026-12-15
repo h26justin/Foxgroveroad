@@ -87,7 +87,7 @@ export async function sendPushToUsers(
   const body = JSON.stringify(payload)
 
   await Promise.allSettled(
-    deliverable.map(async (s: any) => {
+    deliverable.map(async (s) => {
       try {
         await webpush.sendNotification(
           {
@@ -96,8 +96,9 @@ export async function sendPushToUsers(
           },
           body,
         )
-      } catch (err: any) {
-        const code = err?.statusCode
+      } catch (err: unknown) {
+        const e = err as { statusCode?: number; message?: string } | null | undefined
+        const code = e?.statusCode
         if (code === 404 || code === 410) {
           // Subscription is gone — clean it up
           await supabase
@@ -108,7 +109,7 @@ export async function sendPushToUsers(
           console.error(
             '[push] sendNotification failed:',
             code,
-            err?.message ?? err,
+            e?.message ?? err,
           )
         }
       }
@@ -127,5 +128,5 @@ export async function getCleanerUserIds(): Promise<string[]> {
     .select('id')
     .eq('role', 'cleaner')
   if (error || !data) return []
-  return data.map((p: any) => p.id as string)
+  return data.map((p: { id: string }) => p.id)
 }
