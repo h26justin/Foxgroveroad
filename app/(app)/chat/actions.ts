@@ -67,11 +67,20 @@ async function notifyForMessage(msg: {
         .in('role', [...APPROVED_ROLES])
         .eq('is_deleted', false)
       const text = msg.body.toLowerCase()
-      for (const p of (people as { id: string; full_name: string | null }[] | null) ?? []) {
-        const full = p.full_name?.trim().toLowerCase()
-        if (!full) continue
-        const first = full.split(/\s+/)[0]
-        if (mentionedIn(text, full) || mentionedIn(text, first)) mentioned.add(p.id)
+      const named = ((people as { id: string; full_name: string | null }[] | null) ?? [])
+        .map((p) => {
+          const full = p.full_name?.trim().toLowerCase().replace(/\s+/g, ' ') ?? ''
+          return { id: p.id, full, first: full.split(' ')[0] }
+        })
+        .filter((p) => p.full)
+      // Full-name mentions first ("@sam smith"). A first-name-only mention
+      // ("@sam") notifies only when exactly one approved user has that
+      // first name — otherwise it's ambiguous and nobody is pinged.
+      const firstCounts = new Map<string, number>()
+      for (const p of named) firstCounts.set(p.first, (firstCounts.get(p.first) ?? 0) + 1)
+      for (const p of named) {
+        if (mentionedIn(text, p.full)) mentioned.add(p.id)
+        else if (firstCounts.get(p.first) === 1 && mentionedIn(text, p.first)) mentioned.add(p.id)
       }
       mentioned.delete(msg.authorId)
     }
@@ -141,8 +150,11 @@ function mentionedIn(text: string, name: string): boolean {
   for (;;) {
     const i = text.indexOf(needle, from)
     if (i === -1) return false
+    // '@' must start the message or follow whitespace, so an email address
+    // like "bob@sam.com" isn't read as a mention of Sam.
+    const prev = i === 0 ? '' : text.charAt(i - 1)
     const next = text.charAt(i + needle.length)
-    if (!/[\p{L}\p{N}]/u.test(next)) return true
+    if ((prev === '' || /\s/.test(prev)) && !/[\p{L}\p{N}]/u.test(next)) return true
     from = i + 1
   }
 }

@@ -4,6 +4,7 @@ import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod'
 import type { z } from 'zod'
 import { getFeatureFlags } from '@/lib/feature-flags'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { isMissingSchemaError } from '@/lib/types/new-tables'
 
 /**
  * Shared Claude API plumbing for every AI feature (Stream E).
@@ -12,7 +13,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
  *  - aiEnabled()      → key set AND the `ai_assist` feature flag not disabled.
  *  - logUsage()       → best-effort insert into `ai_usage` (tolerates the table
  *                       not existing yet — migration 11 may not be applied).
- *  - checkRateLimit() → simple per-user cap (in-memory sliding window).
+ *  - checkRateLimit() → per-user hourly cap from ai_usage (in-memory fallback).
  *  - describeAiError()→ maps typed SDK errors to a short user-facing reason.
  */
 
@@ -95,14 +96,15 @@ export async function logUsage(
 }
 
 // ─── Rate limit ──────────────────────────────────────────────────────────────
-// In-memory sliding window per user. Per server instance only, which is fine
-// for a family app — it guards against runaway loops, not determined abuse.
+// Counts the user's ai_usage rows in the last hour (service role), so the cap
+// holds across server instances. If ai_usage isn't there yet (migration 11
+// not applied) or the count fails, falls back to an in-memory sliding window
+// per instance — enough to stop runaway loops.
 
 const RATE_LIMIT_PER_HOUR = 30
 const calls = new Map<string, number[]>()
 
-/** Returns true (and records the call) if the user is under the hourly cap. */
-export function checkRateLimit(userId: string, limit = RATE_LIMIT_PER_HOUR): boolean {
+function checkMemoryRateLimit(userId: string, limit: number): boolean {
   const now = Date.now()
   const cutoff = now - 60 * 60 * 1000
   const recent = (calls.get(userId) ?? []).filter((t) => t > cutoff)
@@ -113,6 +115,45 @@ export function checkRateLimit(userId: string, limit = RATE_LIMIT_PER_HOUR): boo
   recent.push(now)
   calls.set(userId, recent)
   return true
+}
+
+/** Returns true if the user is under the hourly cap. */
+export async function checkRateLimit(userId: string, limit = RATE_LIMIT_PER_HOUR): Promise<boolean> {
+  try {
+    const admin = createAdminClient()
+    // ai_usage isn't in the generated types until migration 11 is applied.
+    const untyped = admin as unknown as {
+      from: (t: 'ai_usage') => {
+        select: (
+          cols: string,
+          opts: { count: 'exact'; head: true },
+        ) => {
+          eq: (
+            col: string,
+            val: string,
+          ) => {
+            gte: (
+              col: string,
+              val: string,
+            ) => PromiseLike<{ count: number | null; error: { code?: string; message: string } | null }>
+          }
+        }
+      }
+    }
+    const since = new Date(Date.now() - 60 * 60 * 1000).toISOString()
+    const { count, error } = await untyped
+      .from('ai_usage')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .gte('created_at', since)
+    if (!error && count !== null) return count < limit
+    if (error && !isMissingSchemaError(error)) {
+      console.warn('[ai] rate-limit count failed:', error.message)
+    }
+  } catch (err) {
+    console.warn('[ai] rate-limit count threw:', err instanceof Error ? err.message : err)
+  }
+  return checkMemoryRateLimit(userId, limit)
 }
 
 /** Short, user-safe reason for a failed call. Uses typed SDK errors. */
@@ -186,7 +227,7 @@ export async function runStructured<S extends z.ZodType>(opts: {
 }): Promise<AiResult<z.infer<S>>> {
   const anthropic = getAnthropic()
   if (!anthropic) return { ok: false, reason: 'disabled' }
-  if (opts.userId && !opts.skipRateLimit && !checkRateLimit(opts.userId)) {
+  if (opts.userId && !opts.skipRateLimit && !(await checkRateLimit(opts.userId))) {
     return { ok: false, reason: 'You have hit the hourly AI limit — try again later.' }
   }
 

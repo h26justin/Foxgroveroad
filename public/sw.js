@@ -2,7 +2,8 @@
 // Handles incoming push notifications and click-to-open behaviour, plus
 // a small offline layer:
 //   - navigations: network-first, falling back to the precached /offline page
-//   - /_next/static/* and icons: cache-first (they are content-hashed / static)
+//   - /_next/static/*: cache-first (content-hashed, never change)
+//   - icons/logos: stale-while-revalidate (un-hashed, may change in place)
 //   - everything else (API, server actions, Supabase): untouched
 // This file lives at /public/sw.js so it has root scope.
 
@@ -71,12 +72,14 @@ self.addEventListener('activate', (event) => {
 // `next dev` serves un-hashed chunk names, so never cache them locally.
 const IS_LOCAL_DEV = ['localhost', '127.0.0.1', '[::1]'].includes(self.location.hostname)
 
-function isStaticAsset(url) {
+function isHashedAsset(url) {
   if (IS_LOCAL_DEV) return false
-  return (
-    url.pathname.startsWith('/_next/static/') ||
-    /^\/(icon-[\w-]+|apple-touch-icon|logo-[\w-]+|favicon)\.(png|ico|svg|webp)$/.test(url.pathname)
-  )
+  return url.pathname.startsWith('/_next/static/')
+}
+
+function isIconAsset(url) {
+  if (IS_LOCAL_DEV) return false
+  return /^\/(icon-[\w-]+|apple-touch-icon|logo-[\w-]+|favicon)\.(png|ico|svg|webp)$/.test(url.pathname)
 }
 
 self.addEventListener('fetch', (event) => {
@@ -109,8 +112,31 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // Hashed build assets + icons: cache-first.
-  if (isStaticAsset(url)) {
+  // Un-hashed icons/logos: stale-while-revalidate — serve the cached copy
+  // straight away but refresh it in the background so a replaced logo
+  // shows up on the next load instead of being pinned forever.
+  if (isIconAsset(url)) {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(STATIC_CACHE)
+        const hit = await cache.match(req)
+        const refresh = fetch(req)
+          .then((res) => {
+            if (res.ok && res.type === 'basic') return cache.put(req, res.clone()).then(() => res)
+            return res
+          })
+        if (hit) {
+          event.waitUntil(refresh.catch(() => {}))
+          return hit
+        }
+        return refresh
+      })(),
+    )
+    return
+  }
+
+  // Hashed build assets: cache-first (the URL changes when content does).
+  if (isHashedAsset(url)) {
     event.respondWith(
       (async () => {
         const cache = await caches.open(STATIC_CACHE)
