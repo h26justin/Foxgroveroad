@@ -17,9 +17,11 @@ export default async function LegacyAssignBedsPage({
   const supabase = await createTypedClient()
   const { data } = await supabase
     .from('booking_requests')
-    .select('check_in')
+    .select('check_in, status')
     .eq('id', id)
     .maybeSingle()
   if (!data) redirect('/house')
+  // /house only loads active records; cancelled or declined ones live on /bookings.
+  if (!(['pending', 'approved'] as string[]).includes(data.status ?? '')) redirect('/bookings')
   redirect(`/house?request=${encodeURIComponent(id)}&start=${data.check_in}`)
 }

@@ -98,6 +98,10 @@ export default function PanelPill({
       <span className="fg-panel-pill-name">{name}</span>
       <button
         type="button"
+        // Keep the press on this button: the pill captures the pointer for
+        // drag and would otherwise turn the tap into a rename.
+        onPointerDown={(e) => e.stopPropagation()}
+        onPointerUp={(e) => e.stopPropagation()}
         onClick={(e) => {
           e.stopPropagation()
           onRemove(bookingId, name)

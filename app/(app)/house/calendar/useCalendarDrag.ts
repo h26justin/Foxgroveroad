@@ -6,7 +6,7 @@ import { addDaysISO, diffDaysISO } from '@/lib/dates'
 import { moveBookingToRoomAndDates } from '../actions'
 import type { BarPointerHandlers } from './BookingBar'
 import type { DragPreview } from './RoomRow'
-import { DAY_WIDTH_PX, type CalendarBooking } from './geometry'
+import { BAR_INSET_PX, DAY_WIDTH_PX, type CalendarBooking } from './geometry'
 
 type Cell = { roomId: string; date: string }
 
@@ -63,7 +63,11 @@ export function useCalendarDrag(startISO: string, enabled: boolean) {
 
     // The bar's left edge is check-in or the window start, whichever is later.
     const visibleStart = Math.max(0, diffDaysISO(startISO, booking.check_in))
-    const cellsIntoBar = Math.floor((grabClientX - target.getBoundingClientRect().left) / DAY_WIDTH_PX)
+    // The bar is drawn BAR_INSET_PX right of its first cell; add it back so
+    // the grabbed day matches the grid cell under the pointer.
+    const cellsIntoBar = Math.floor(
+      (grabClientX - target.getBoundingClientRect().left + BAR_INSET_PX) / DAY_WIDTH_PX,
+    )
     setDrag({
       bookingId: booking.id,
       name: booking.guest_name ?? booking.profiles?.full_name ?? 'Guest',

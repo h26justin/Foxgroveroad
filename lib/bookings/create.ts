@@ -1,3 +1,4 @@
+import 'server-only'
 /**
  * Admin "new booking" flow: create an approved booking together with the
  * guests staying, optionally placing each in a room. Server-only; exposed

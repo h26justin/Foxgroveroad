@@ -7,6 +7,7 @@ import {
   formatShortRange,
   visibleSpan,
   type CalendarBooking,
+  BAR_INSET_PX,
 } from './geometry'
 
 /** Pointer handlers the calendar passes down to every bar. */
@@ -61,7 +62,7 @@ export default function BookingBar({
     <div
       className="fg-booking-bar"
       style={{
-        left: leftPx + 2,
+        left: leftPx + BAR_INSET_PX,
         width: widthPx - 4,
         top: barTop,
         height: barHeight,

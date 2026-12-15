@@ -4,6 +4,8 @@ import { diffDaysISO } from '@/lib/dates'
 /** Pure layout helpers for the House booking calendar (unit-tested). */
 
 export const DAY_WIDTH_PX = 36
+/** Horizontal gap between a booking bar and the start of its first day cell. */
+export const BAR_INSET_PX = 2
 // v44 — narrow enough for phones, and sticky so the room name stays in
 // view while scrolling dates horizontally.
 export const ROW_LABEL_WIDTH_PX = 170

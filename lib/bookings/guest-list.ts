@@ -1,3 +1,4 @@
+import 'server-only'
 /**
  * Canonical actions for a booking's guest list (booking_request_guests).
  * Server-only; exposed via app/(app)/house/actions.ts.

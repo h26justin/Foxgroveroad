@@ -1,3 +1,4 @@
+import 'server-only'
 /**
  * Pre-arrival checklist ticks (admins + cleaners). Server-only; exposed via
  * app/(app)/house/actions.ts and used from /house and /housekeeping.

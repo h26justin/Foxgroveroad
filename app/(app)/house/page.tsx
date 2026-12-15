@@ -55,6 +55,8 @@ export default async function HousePage({
   const startISO = sp.start && /^\d{4}-\d{2}-\d{2}$/.test(sp.start) ? sp.start : today
   const days = Array.from({ length: WINDOW_DAYS }, (_, i) => addDaysISO(startISO, i))
   const endISO = days[days.length - 1]
+  // Exclusive upper bound so stays checking in on the last visible day load.
+  const afterEndISO = addDaysISO(endISO, 1)
 
   // ── One parallel burst: every query is independent of the others. ──
   const [
@@ -86,7 +88,7 @@ export default async function HousePage({
         'id, bed_id, check_in, check_out, request_id, guest_name, guest_id, status, beds:beds!bookings_bed_id_fkey(room_id), profiles:profiles!bookings_requested_by_fkey(full_name)',
       )
       .in('status', ['approved'])
-      .lt('check_in', endISO)
+      .lt('check_in', afterEndISO)
       .gt('check_out', startISO)
       .order('check_in'),
     // Pending + approved requests overlapping the window
@@ -96,7 +98,7 @@ export default async function HousePage({
         'id, check_in, check_out, adults, adults_sharing, children, notes, status, requested_by, profiles:profiles!booking_requests_requested_by_fkey(full_name)',
       )
       .in('status', ['pending', 'approved'])
-      .lt('check_in', endISO)
+      .lt('check_in', afterEndISO)
       .gt('check_out', startISO)
       .order('check_in'),
     supabase
@@ -145,14 +147,30 @@ export default async function HousePage({
     getAllRoomStatuses(supabase, today),
   ])
 
+  // Non-admins see the calendar anonymised, so strip names and notes here
+  // rather than in the client: what isn't sent can't be read from the payload.
   const visibleBookings: PanelBooking[] = (bookingsRes.data ?? []).flatMap((b) =>
-    b.bed_id ? [{ ...b, bed_id: b.bed_id }] : [],
+    b.bed_id
+      ? [
+          isAdmin
+            ? { ...b, bed_id: b.bed_id }
+            : {
+                ...b,
+                bed_id: b.bed_id,
+                guest_name: 'Booked',
+                guest_id: null,
+                profiles: b.profiles ? { full_name: 'Booked' } : null,
+              },
+        ]
+      : [],
   )
-  const visibleRequests: PanelRequest[] = requestsRes.data ?? []
+  const visibleRequests: PanelRequest[] = (requestsRes.data ?? []).map((r) =>
+    isAdmin ? r : { ...r, notes: null, profiles: r.profiles ? { full_name: 'Booked' } : null },
+  )
   const allChildren = (childrenRes.data ?? []) as ChildRow[]
 
   const guestsByRequest: Record<string, BookingGuest[]> = {}
-  for (const r of brgRes.data ?? []) {
+  for (const r of isAdmin ? brgRes.data ?? [] : []) {
     if (!r.guests) continue
     ;(guestsByRequest[r.request_id] ??= []).push({
       guest_id: r.guest_id,

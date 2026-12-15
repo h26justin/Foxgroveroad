@@ -1,3 +1,4 @@
+import 'server-only'
 /**
  * Canonical bed-level booking actions: calendar drag, panel pill moves,
  * canonical-guest bed assignment, legacy free-text pills and the

@@ -229,7 +229,7 @@ function RequestCard({
     <div className="fg-card p-5" style={{ position: 'relative' }}>
       {cardIsClickable && (
         <Link
-          href={`/house?request=${request.id}`}
+          href={`/house?request=${request.id}&start=${request.check_in}`}
           aria-label="Open booking in panel"
           className="fg-stretched-link"
           style={{

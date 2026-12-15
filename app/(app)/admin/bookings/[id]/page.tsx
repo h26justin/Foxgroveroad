@@ -18,9 +18,11 @@ export default async function LegacyBookingDetailPage({
   const supabase = await createTypedClient()
   const { data } = await supabase
     .from('bookings')
-    .select('check_in')
+    .select('check_in, status')
     .eq('id', id)
     .maybeSingle()
   if (!data) redirect('/house')
+  // /house only loads active records; cancelled or declined ones live on /bookings.
+  if (!(['approved'] as string[]).includes(data.status ?? '')) redirect('/bookings')
   redirect(`/house?booking=${encodeURIComponent(id)}&start=${data.check_in}`)
 }

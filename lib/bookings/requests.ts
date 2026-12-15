@@ -1,3 +1,4 @@
+import 'server-only'
 /**
  * Canonical booking-request actions (approve / decline / cancel / edit /
  * create / delete). Server-only: imported by app/(app)/house/actions.ts,
