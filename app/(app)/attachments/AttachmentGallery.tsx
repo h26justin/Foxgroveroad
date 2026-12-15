@@ -3,13 +3,15 @@
 import Image from 'next/image'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { Button, Dialog, Icon, useConfirm, useToast } from '@/components/ui'
 import { deleteAttachment } from './actions'
 import type { AttachmentWithUrl } from '@/lib/attachments'
 
 /**
  * Display a grid of attachment thumbnails. Click a thumb → opens a
- * lightbox that takes over the screen. The uploader (and admins) see a
- * delete (×) button on each thumb.
+ * photo viewer dialog. The uploader (and admins) see a delete button on
+ * each thumb.
  *
  * Pass attachments fetched server-side (with signed URLs already attached).
  */
@@ -28,20 +30,24 @@ export default function AttachmentGallery({
   const [, startTransition] = useTransition()
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
+  const confirm = useConfirm()
+  const toast = useToast()
 
   function canDelete(a: AttachmentWithUrl): boolean {
     return isAdmin || a.created_by === currentUserId
   }
 
   async function handleDelete(a: AttachmentWithUrl) {
-    if (!confirm('Delete this photo?')) return
+    const ok = await confirm({ title: 'Delete this photo?', confirmLabel: 'Delete', tone: 'danger' })
+    if (!ok) return
     setDeleting(a.id)
     try {
       const r = await deleteAttachment(a.id)
       if (r.error) {
-        alert(r.error)
+        toast.error(r.error)
         return
       }
+      toast.success('Photo deleted')
       startTransition(() => router.refresh())
     } finally {
       setDeleting(null)
@@ -49,13 +55,7 @@ export default function AttachmentGallery({
   }
 
   if (attachments.length === 0) {
-    return emptyHint ? (
-      <div
-        className="text-meta fg-muted"
-      >
-        {emptyHint}
-      </div>
-    ) : null
+    return emptyHint ? <div className="text-meta fg-muted">{emptyHint}</div> : null
   }
 
   return (
@@ -67,7 +67,7 @@ export default function AttachmentGallery({
               type="button"
               onClick={() => setLightboxIndex(idx)}
               className="fg-attachment-thumb-button"
-              aria-label="View photo"
+              aria-label={a.caption ? `View photo: ${a.caption}` : `View photo ${idx + 1}`}
             >
               {/* Use Image for srcset + WebP/AVIF conversion. width/height
                   are sizing hints — CSS in fg-attachment-thumb-button img
@@ -89,101 +89,91 @@ export default function AttachmentGallery({
                 className="fg-attachment-thumb-delete"
                 aria-label="Delete photo"
               >
-                ×
+                <Icon icon={X} size={14} />
               </button>
             )}
-            {a.caption && (
-              <div className="fg-attachment-thumb-caption">{a.caption}</div>
-            )}
+            {a.caption && <div className="fg-attachment-thumb-caption">{a.caption}</div>}
           </div>
         ))}
       </div>
 
-      {lightboxIndex !== null && attachments[lightboxIndex] && (
-        <Lightbox
-          attachment={attachments[lightboxIndex]}
-          hasPrev={lightboxIndex > 0}
-          hasNext={lightboxIndex < attachments.length - 1}
-          onPrev={() => setLightboxIndex(lightboxIndex - 1)}
-          onNext={() => setLightboxIndex(lightboxIndex + 1)}
-          onClose={() => setLightboxIndex(null)}
-        />
-      )}
+      <Lightbox
+        attachments={attachments}
+        index={lightboxIndex}
+        onIndexChange={setLightboxIndex}
+        onClose={() => setLightboxIndex(null)}
+      />
     </>
   )
 }
 
+/** Photo viewer built on the shared <Dialog> (focus trap, Escape, focus return). */
 function Lightbox({
-  attachment,
-  hasPrev,
-  hasNext,
-  onPrev,
-  onNext,
+  attachments,
+  index,
+  onIndexChange,
   onClose,
 }: {
-  attachment: AttachmentWithUrl
-  hasPrev: boolean
-  hasNext: boolean
-  onPrev: () => void
-  onNext: () => void
+  attachments: AttachmentWithUrl[]
+  index: number | null
+  onIndexChange: (i: number) => void
   onClose: () => void
 }) {
+  const current = index !== null ? attachments[index] : undefined
+  const hasPrev = index !== null && index > 0
+  const hasNext = index !== null && index < attachments.length - 1
+  const many = attachments.length > 1
+
   return (
-    <div
-      className="fg-lightbox"
-      onClick={onClose}
-      role="dialog"
-      aria-label="Photo viewer"
+    <Dialog
+      open={!!current}
+      onClose={onClose}
+      size="lg"
+      mobile="center"
+      className="fg-photo-dialog"
+      title={current?.caption || (many && index !== null ? `Photo ${index + 1} of ${attachments.length}` : 'Photo')}
+      footer={
+        many ? (
+          <>
+            <Button
+              variant="ghost"
+              onClick={() => index !== null && onIndexChange(index - 1)}
+              disabled={!hasPrev}
+              icon={<Icon icon={ChevronLeft} size={18} />}
+            >
+              Previous
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={() => index !== null && onIndexChange(index + 1)}
+              disabled={!hasNext}
+              iconRight={<Icon icon={ChevronRight} size={18} />}
+            >
+              Next
+            </Button>
+          </>
+        ) : undefined
+      }
     >
-      <button
-        type="button"
-        className="fg-lightbox-close"
-        onClick={(e) => {
-          e.stopPropagation()
-          onClose()
-        }}
-        aria-label="Close"
-      >
-        ×
-      </button>
-      {hasPrev && (
-        <button
-          type="button"
-          className="fg-lightbox-nav fg-lightbox-prev"
-          onClick={(e) => {
-            e.stopPropagation()
-            onPrev()
+      {current && (
+        <div
+          className="fg-photo-dialog-frame"
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowLeft' && hasPrev && index !== null) onIndexChange(index - 1)
+            if (e.key === 'ArrowRight' && hasNext && index !== null) onIndexChange(index + 1)
           }}
-          aria-label="Previous photo"
+          tabIndex={-1}
         >
-          ‹
-        </button>
+          <Image
+            src={current.signed_url}
+            alt={current.caption ?? ''}
+            width={1600}
+            height={1200}
+            sizes="100vw"
+            style={{ width: 'auto', height: 'auto', maxWidth: '100%', maxHeight: '70vh' }}
+          />
+        </div>
       )}
-      {hasNext && (
-        <button
-          type="button"
-          className="fg-lightbox-nav fg-lightbox-next"
-          onClick={(e) => {
-            e.stopPropagation()
-            onNext()
-          }}
-          aria-label="Next photo"
-        >
-          ›
-        </button>
-      )}
-      <Image
-        src={attachment.signed_url}
-        alt={attachment.caption ?? ''}
-        width={1600}
-        height={1200}
-        sizes="100vw"
-        onClick={(e) => e.stopPropagation()}
-        style={{ width: 'auto', height: 'auto', maxWidth: '100%', maxHeight: '100%' }}
-      />
-      {attachment.caption && (
-        <div className="fg-lightbox-caption">{attachment.caption}</div>
-      )}
-    </div>
+    </Dialog>
   )
 }

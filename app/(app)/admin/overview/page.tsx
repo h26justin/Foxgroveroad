@@ -301,23 +301,23 @@ export default async function OverviewPage() {
           font-size: 10px;
         }
         .ov-grid th, .ov-grid td {
-          border: 1px solid var(--color-warm, #e5dfd4);
+          border: 1px solid var(--color-warm);
           padding: 4px 6px;
           vertical-align: top;
           text-align: left;
         }
         .ov-grid th {
-          background: var(--color-cream, #F4F3EF);
+          background: var(--color-cream);
           font-weight: normal;
-          color: var(--color-muted, #7a716a);
+          color: var(--color-muted);
         }
         .ov-grid td.is-today { background: rgba(168, 134, 46, 0.08); }
         .ov-grid th.is-today {
-          background: var(--color-amber, #A8862E);
+          background: var(--color-amber);
           color: white;
         }
         .ov-grid .ov-room-cell {
-          background: var(--color-cream, #F4F3EF);
+          background: var(--color-cream);
           font-family: var(--font-serif, Georgia);
           font-size: 11px;
           color: var(--color-ink);
@@ -350,13 +350,13 @@ export default async function OverviewPage() {
         .ov-meta {
           font-family: var(--font-mono, monospace);
           font-size: 11px;
-          color: var(--color-muted, #7a716a);
+          color: var(--color-muted);
         }
         .ov-booking {
           padding: 8px 10px;
           margin-bottom: 8px;
-          border-left: 3px solid var(--color-amber, #A8862E);
-          background: var(--color-cream, #F4F3EF);
+          border-left: 3px solid var(--color-amber);
+          background: var(--color-cream);
           page-break-inside: avoid;
         }
       `}</style>
@@ -569,7 +569,7 @@ export default async function OverviewPage() {
                                 fontSize: 11,
                                 color:
                                   g.prearrivalDone === g.prearrivalTotal
-                                    ? 'var(--color-green, #2f7a4f)'
+                                    ? 'var(--color-green)'
                                     : 'var(--color-amber)',
                                 marginTop: 4,
                               }}

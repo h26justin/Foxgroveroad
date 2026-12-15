@@ -40,7 +40,7 @@ export default function PendingUserRow({
       style={{
         borderLeftWidth: 4,
         borderLeftStyle: 'solid',
-        borderLeftColor: 'var(--color-amber, #A8862E)',
+        borderLeftColor: 'var(--color-amber)',
       }}
     >
       <div className="flex items-start justify-between gap-4 flex-wrap">
@@ -58,7 +58,7 @@ export default function PendingUserRow({
             <span
               className="fg-pill text-xs"
               style={{
-                background: 'var(--color-amber, #A8862E)',
+                background: 'var(--color-amber)',
                 color: 'white',
               }}
             >

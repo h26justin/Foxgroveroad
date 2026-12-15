@@ -98,10 +98,10 @@ function PlantRowAdmin({
 }) {
   const color =
     plant.status === 'ok'
-      ? 'var(--color-green, #2f7a4f)'
+      ? 'var(--color-green)'
       : plant.status === 'due'
-        ? 'var(--color-amber, #A8862E)'
-        : 'var(--color-red, #b04030)'
+        ? 'var(--color-amber)'
+        : 'var(--color-red)'
 
   return (
     <div
@@ -179,7 +179,7 @@ function PlantRowAdmin({
             width: 'auto',
             padding: '4px 10px',
             fontSize: 12,
-            color: 'var(--color-red, #b04030)',
+            color: 'var(--color-red)',
           }}
         >
           Delete
@@ -234,7 +234,7 @@ function PlantForm({
       className="fg-card"
       style={{
         padding: 16,
-        background: 'var(--color-cream, #F4F3EF)',
+        background: 'var(--color-cream)',
       }}
     >
       <h3

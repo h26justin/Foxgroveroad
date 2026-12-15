@@ -87,7 +87,7 @@ export default async function AnnouncementsAdminPage({
       {active && (
         <div className="mb-8">
           <h2 className="fg-section-label">Currently active</h2>
-          <div className="fg-card p-4 mt-2" style={{ borderLeft: '4px solid var(--color-amber, #d97706)' }}>
+          <div className="fg-card p-4 mt-2" style={{ borderLeft: '4px solid var(--color-amber)' }}>
             <div className="text-sm mb-3 fg-ink">
               {active.body}
             </div>

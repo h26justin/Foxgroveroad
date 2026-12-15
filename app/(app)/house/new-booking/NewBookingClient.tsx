@@ -135,6 +135,10 @@ export default function NewBookingClient({
     ])
   }
 
+  type GuestPayload =
+    | { guest_id: string; room_id?: string }
+    | { full_name: string; link_profile_id?: string; room_id?: string }
+
   function handleNameChange(rowKey: string, name: string) {
     // Look for an exact case-insensitive match against existing guests
     const trimmed = name.trim()
@@ -146,8 +150,9 @@ export default function NewBookingClient({
     updateRow(rowKey, {
       name,
       matchedGuestId: match?.id ?? null,
-      // If we just matched an existing guest, reset link picker
-      linkProfileId: match ? null : undefined as any,
+      // If we just matched an existing guest, reset the link picker;
+      // otherwise keep whatever account the admin already picked.
+      ...(match ? { linkProfileId: null } : {}),
     })
   }
 
@@ -164,7 +169,7 @@ export default function NewBookingClient({
     // Build payload entries. Per-row room hints (v43) are sent alongside
     // each guest so the server can chain bed assignment in one pass.
     const guestsPayload = validRows.map((r) => {
-      const base: any = r.matchedGuestId
+      const base: GuestPayload = r.matchedGuestId
         ? { guest_id: r.matchedGuestId }
         : r.linkProfileId
           ? { full_name: r.name.trim(), link_profile_id: r.linkProfileId }

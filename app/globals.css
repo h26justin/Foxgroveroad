@@ -2924,3 +2924,16 @@ main:focus { outline: none; }
 .fg-counter-btn::after { content: ''; position: absolute; inset: -8px; }
 .fg-counter-label { font-family: var(--font-sans); }
 .fg-room-chevron:has(> .fg-icon) { width: 16px; display: inline-flex; align-items: center; justify-content: center; }
+/* Photo viewer (AttachmentGallery) inside the shared Dialog */
+.fg-photo-dialog-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-inverse);
+  border-radius: var(--radius-control);
+  min-height: 200px;
+  outline: none;
+}
+.fg-photo-dialog-frame img { object-fit: contain; }
+.fg-attachment-thumb-delete { display: inline-flex; align-items: center; justify-content: center; }
+.fg-attachment-thumb-delete::after { content: ''; position: absolute; inset: -8px; }

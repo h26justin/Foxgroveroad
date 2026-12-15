@@ -101,7 +101,7 @@ export default async function ArrivalPacketPage({
   return (
     <main
       style={{
-        background: 'var(--color-cream, #f7f1e8)',
+        background: 'var(--color-cream)',
         // v44: 100dvh + safe-area-insets so iPhone home-indicator and
         // dynamic island don't clip the content. This is the page guests
         // open on their phone, so a clean mobile render matters.
@@ -124,7 +124,7 @@ export default async function ArrivalPacketPage({
           style={{
             fontFamily: 'var(--font-serif)',
             fontSize: 32,
-            color: 'var(--color-ink, #2a261f)',
+            color: 'var(--color-ink)',
             marginBottom: 4,
           }}
         >
@@ -132,7 +132,7 @@ export default async function ArrivalPacketPage({
         </h1>
         <p
           style={{
-            color: 'var(--color-muted, #888)',
+            color: 'var(--color-muted)',
             fontSize: 14,
             marginBottom: 32,
           }}
@@ -197,7 +197,7 @@ export default async function ArrivalPacketPage({
         <p
           style={{
             marginTop: 32,
-            color: 'var(--color-muted, #888)',
+            color: 'var(--color-muted)',
             fontSize: 12,
             textAlign: 'center',
           }}
@@ -223,7 +223,7 @@ function Section({
           fontSize: 11,
           textTransform: 'uppercase',
           letterSpacing: '0.08em',
-          color: 'var(--color-muted, #888)',
+          color: 'var(--color-muted)',
           marginBottom: 12,
           fontWeight: 600,
         }}
@@ -257,12 +257,12 @@ function Row({
         paddingBottom: 8,
       }}
     >
-      <span style={{ color: 'var(--color-muted, #888)', fontSize: 13 }}>
+      <span style={{ color: 'var(--color-muted)', fontSize: 13 }}>
         {label}
       </span>
       <span
         style={{
-          color: 'var(--color-ink, #2a261f)',
+          color: 'var(--color-ink)',
           fontSize: 14,
           textAlign: 'right',
           fontFamily: mono ? 'ui-monospace, monospace' : 'inherit',
@@ -279,7 +279,7 @@ function Paragraph({ children }: { children: React.ReactNode }) {
   return (
     <p
       style={{
-        color: 'var(--color-ink, #2a261f)',
+        color: 'var(--color-ink)',
         fontSize: 14,
         lineHeight: 1.55,
         whiteSpace: 'pre-wrap',

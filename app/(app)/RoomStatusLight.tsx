@@ -9,9 +9,9 @@ import { STATUS_LABEL } from '@/lib/room-status'
  * event handlers, so it works in both server and client components.
  */
 const COLORS: Record<RoomStatus, string> = {
-  green: 'var(--color-green, #2f7a4f)',
-  orange: 'var(--color-amber, #A8862E)',
-  red: 'var(--color-red, #b04030)',
+  green: 'var(--color-green)',
+  orange: 'var(--color-amber)',
+  red: 'var(--color-red)',
 }
 
 export default function RoomStatusLight({
@@ -27,6 +27,7 @@ export default function RoomStatusLight({
   return (
     <span
       title={label}
+      role="img"
       aria-label={label}
       style={{
         display: 'inline-block',

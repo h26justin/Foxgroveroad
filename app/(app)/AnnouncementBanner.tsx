@@ -1,6 +1,8 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { Megaphone, X } from 'lucide-react'
+import { Button, Icon } from '@/components/ui'
 import { dismissAnnouncement } from './admin/announcements/actions'
 
 type Props = {
@@ -30,38 +32,24 @@ export default function AnnouncementBanner({ id, body, dismissible }: Props) {
       aria-live="polite"
       className="w-full"
       style={{
-        background: 'var(--color-amber-bg, rgba(217, 119, 6, 0.10))',
-        borderBottom: '1px solid rgba(217, 119, 6, 0.25)',
+        background: 'var(--color-warn-soft)',
+        borderBottom: '1px solid var(--color-border)',
       }}
     >
-      <div className="max-w-6xl mx-auto px-4 md:px-8 py-2 flex items-start gap-3 text-sm">
-        <span aria-hidden style={{ fontSize: 16, lineHeight: '1.3em' }}>
-          📣
-        </span>
-        <div className="flex-1 fg-ink">
-          {body}
-        </div>
+      <div className="max-w-6xl mx-auto px-4 md:px-8 flex items-center gap-3 text-small">
+        <Icon icon={Megaphone} size={18} className="fg-tone-amber shrink-0" />
+        <div className="flex-1 fg-ink py-2.5">{body}</div>
         {dismissible && (
-          <button
-            type="button"
+          <Button
+            variant="subtle"
+            iconOnly
             onClick={onDismiss}
             disabled={pending}
             aria-label="Dismiss announcement"
-            className="text-small"
-            style={{
-              color: 'var(--color-muted)',
-              // v44: 44x44 tap target — was 16x20.
-              minWidth: 44,
-              minHeight: 44,
-              padding: '10px 12px',
-              border: 'none',
-              background: 'transparent',
-              cursor: 'pointer',
-              lineHeight: 1,
-            }}
+            className="shrink-0"
           >
-            ✕
-          </button>
+            <Icon icon={X} size={18} />
+          </Button>
         )}
       </div>
     </div>

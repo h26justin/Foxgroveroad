@@ -1,26 +1,37 @@
 import { requireProfile } from '@/lib/auth'
-import { createClient } from '@/lib/supabase/server'
-import { todayISO } from '@/lib/dates'
+import { addDaysISO, todayISO } from '@/lib/dates'
 import { getAllRoomStatuses } from '@/lib/room-status'
+import { createTypedClient } from '@/lib/typed-supabase'
 import HouseClient from './HouseClient'
+import type {
+  BookingGuest,
+  ChildRow,
+  LinkableProfile,
+  PanelBooking,
+  PanelRequest,
+  PanelRoom,
+  PickerGuest,
+  RequesterNotes,
+} from './panel/types'
 
 // 30s soft cache — same pattern as /housekeeping.
 export const revalidate = 30
 
-/** Add a number of days to a YYYY-MM-DD date.
- *  v45: UTC-only arithmetic so the result doesn't shift by ±1 day in
- *  timezones east of UTC (BST/CEST). The previous local-parse + UTC-
- *  format combination silently dropped a day. */
-function addDaysISO(iso: string, delta: number): string {
-  const d = new Date(iso + 'T00:00:00Z')
-  d.setUTCDate(d.getUTCDate() + delta)
-  return d.toISOString().slice(0, 10)
-}
-
-/** Calendar window is a rolling 31-day view starting at the given ISO
- *  date. Default anchor is today, so the user always sees what's
- *  happening RIGHT NOW first. */
+/** Rolling calendar window, anchored at ?start= (default today). */
 const WINDOW_DAYS = 31
+
+/** "1 – 31 May 2026" within one month, else "23 May → 22 Jun 2026". */
+function windowLabel(startISO: string, endISO: string): string {
+  const start = new Date(startISO + 'T00:00:00Z')
+  const end = new Date(endISO + 'T00:00:00Z')
+  const fmt = (d: Date, opts: Intl.DateTimeFormatOptions) =>
+    d.toLocaleDateString('en-GB', { timeZone: 'UTC', ...opts })
+  const sameMonth =
+    start.getUTCFullYear() === end.getUTCFullYear() && start.getUTCMonth() === end.getUTCMonth()
+  return sameMonth
+    ? `${start.getUTCDate()} – ${fmt(end, { day: 'numeric', month: 'long', year: 'numeric' })}`
+    : `${fmt(start, { day: 'numeric', month: 'short' })} → ${fmt(end, { day: 'numeric', month: 'short', year: 'numeric' })}`
+}
 
 export default async function HousePage({
   searchParams,
@@ -36,289 +47,173 @@ export default async function HousePage({
   const [profile, sp, supabase] = await Promise.all([
     requireProfile(),
     searchParams,
-    createClient(),
+    createTypedClient(),
   ])
 
   const isAdmin = profile.role === 'admin'
   const today = todayISO()
-  // Default anchor: today. ?start= can override (used by prev/next nav
-  // and by other parts of the app that deep-link into the calendar).
-  const startISO = sp.start || today
-  // v45: parse as UTC so the day arithmetic doesn't shift in BST.
-  const startDateObj = new Date(startISO + 'T00:00:00Z')
-
-  const days: string[] = []
-  for (let i = 0; i < WINDOW_DAYS; i++) {
-    days.push(addDaysISO(startISO, i))
-  }
+  const startISO = sp.start && /^\d{4}-\d{2}-\d{2}$/.test(sp.start) ? sp.start : today
+  const days = Array.from({ length: WINDOW_DAYS }, (_, i) => addDaysISO(startISO, i))
   const endISO = days[days.length - 1]
 
-  // Range label, e.g. "23 May → 22 Jun 2026". If start and end fall in
-  // the same month + year, collapse to "1 – 31 May 2026".
-  const endDateObj = new Date(endISO + 'T00:00:00')
-  const sameMonthYear =
-    startDateObj.getFullYear() === endDateObj.getFullYear() &&
-    startDateObj.getMonth() === endDateObj.getMonth()
-  const monthLabel = sameMonthYear
-    ? `${startDateObj.getDate()} – ${endDateObj.toLocaleDateString('en-GB', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      })}`
-    : `${startDateObj.toLocaleDateString('en-GB', {
-        day: 'numeric',
-        month: 'short',
-      })} → ${endDateObj.toLocaleDateString('en-GB', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      })}`
-
-  // ── Parallel data fetch ──────────────────────────────────────────────
-  // Everything the page needs in one round-trip burst.
+  // ── One parallel burst: every query is independent of the others. ──
   const [
     roomsRes,
     bedsRes,
-    visibleBookingsRes,
-    visibleRequestsRes,
+    bookingsRes,
+    requestsRes,
     childrenRes,
     templatesRes,
     checksRes,
     brgRes,
     pendingCountRes,
     needsBedsRes,
+    guestPoolRes,
+    familyProfilesRes,
+    roomStatuses,
   ] = await Promise.all([
-    // Rooms (bedrooms only — non-bedrooms aren't bookable)
     supabase
       .from('rooms')
       .select('id, name, floor, room_type, is_owner_room, can_fit_cot')
       .eq('room_type', 'bedroom')
       .order('floor', { ascending: false })
       .order('name'),
-    // All beds — needed for the panel's bed grid
-    supabase
-      .from('beds')
-      .select('id, name, bed_type, room_id'),
-    // Approved bed-level bookings overlapping the visible window
+    supabase.from('beds').select('id, name, bed_type, room_id'),
+    // Approved bed-level bookings overlapping the window
     supabase
       .from('bookings')
       .select(
-        'id, bed_id, check_in, check_out, request_id, guest_name, guest_id, status, beds:beds!bookings_bed_id_fkey(room_id), profiles:profiles!bookings_requested_by_fkey(full_name)'
+        'id, bed_id, check_in, check_out, request_id, guest_name, guest_id, status, beds:beds!bookings_bed_id_fkey(room_id), profiles:profiles!bookings_requested_by_fkey(full_name)',
       )
       .in('status', ['approved'])
       .lt('check_in', endISO)
       .gt('check_out', startISO)
       .order('check_in'),
-    // Booking requests overlapping the window — pending + approved
+    // Pending + approved requests overlapping the window
     supabase
       .from('booking_requests')
       .select(
-        'id, check_in, check_out, adults, adults_sharing, children, notes, status, requested_by, profiles:profiles!booking_requests_requested_by_fkey(full_name)'
+        'id, check_in, check_out, adults, adults_sharing, children, notes, status, requested_by, profiles:profiles!booking_requests_requested_by_fkey(full_name)',
       )
       .in('status', ['pending', 'approved'])
       .lt('check_in', endISO)
       .gt('check_out', startISO)
       .order('check_in'),
-    // Children rows for any of those requests (we'll filter client-side)
     supabase
       .from('booking_request_children')
       .select('id, request_id, age_band, sleep_arrangement, position'),
-    // Pre-arrival templates per room
-    supabase
-      .from('prearrival_templates')
-      .select('id, room_id, name, position')
-      .order('position'),
-    // Existing checks for any booking_request (we'll filter to selected one
-    // client-side; small data so it's fine)
-    supabase
-      .from('prearrival_checks')
-      .select('id, booking_request_id, template_id, room_id'),
-    // v21/v22: booking guest list — who's on each booking. Joined to
-    // guests for the canonical name. Filter client-side to the
-    // selected request.
+    supabase.from('prearrival_templates').select('id, room_id, name, position').order('position'),
+    supabase.from('prearrival_checks').select('id, booking_request_id, template_id, room_id'),
+    // Who's on each booking (canonical guests)
     supabase
       .from('booking_request_guests')
       .select(
         'request_id, guest_id, position, guests:guests!booking_request_guests_guest_id_fkey(id, full_name, linked_profile_id)',
       )
       .order('position'),
-    // Status-strip counter: pending requests (across all time)
     isAdmin
       ? supabase
           .from('booking_requests')
           .select('id', { count: 'exact', head: true })
           .eq('status', 'pending')
-      : Promise.resolve({ count: 0 } as any),
-    // Status-strip counter: approved requests with no bed assignments yet
+      : null,
+    // Approved, not-yet-finished requests; ones without bed rows need setup
     isAdmin
       ? supabase
           .from('booking_requests')
-          .select('id, status, bookings:bookings!bookings_request_id_fkey(id)')
+          .select('id, bookings:bookings!bookings_request_id_fkey(id)')
           .eq('status', 'approved')
           .gte('check_out', today)
-      : Promise.resolve({ data: [] as any[] }),
+      : null,
+    // Admin: the full guest pool. Doubles as the picker list, the set of
+    // already-linked accounts, and the requester notes source.
+    isAdmin
+      ? supabase
+          .from('guests')
+          .select(
+            'id, full_name, linked_profile_id, dietary_notes, allergies, room_preference, things_they_bring, general_notes, profiles:profiles!guests_linked_profile_id_fkey(role)',
+          )
+          .order('full_name')
+      : null,
+    isAdmin
+      ? supabase
+          .from('profiles')
+          .select('id, full_name, role')
+          .in('role', ['admin', 'family'])
+          .order('full_name')
+      : null,
+    getAllRoomStatuses(supabase, today),
   ])
 
-  const rooms = (roomsRes.data as any[]) ?? []
-  const beds = (bedsRes.data as any[]) ?? []
-  const visibleBookings = (visibleBookingsRes.data as any[]) ?? []
-  const visibleRequests = (visibleRequestsRes.data as any[]) ?? []
-  const allChildren = (childrenRes.data as any[]) ?? []
-  const templates = (templatesRes.data as any[]) ?? []
-  const checks = (checksRes.data as any[]) ?? []
-  const pendingCount = pendingCountRes.count ?? 0
+  const visibleBookings: PanelBooking[] = (bookingsRes.data ?? []).flatMap((b) =>
+    b.bed_id ? [{ ...b, bed_id: b.bed_id }] : [],
+  )
+  const visibleRequests: PanelRequest[] = requestsRes.data ?? []
+  const allChildren = (childrenRes.data ?? []) as ChildRow[]
 
-  // v22: build per-request canonical guest list. Each entry is the
-  // guest's id + name. The panel uses this for assigning beds via
-  // pickers rather than free-text typing.
-  const guestsByRequest: Record<
-    string,
-    {
-      guest_id: string
-      full_name: string
-      linked_profile_id: string | null
-      position: number
-    }[]
-  > = {}
-  for (const r of (brgRes.data as any[]) ?? []) {
-    const list = (guestsByRequest[r.request_id] ??= [])
-    if (r.guests) {
-      list.push({
-        guest_id: r.guest_id,
-        full_name: (r.guests as any).full_name ?? '(deleted guest)',
-        linked_profile_id: (r.guests as any).linked_profile_id ?? null,
-        position: r.position ?? 0,
-      })
-    }
+  const guestsByRequest: Record<string, BookingGuest[]> = {}
+  for (const r of brgRes.data ?? []) {
+    if (!r.guests) continue
+    ;(guestsByRequest[r.request_id] ??= []).push({
+      guest_id: r.guest_id,
+      full_name: r.guests.full_name ?? '(deleted guest)',
+      linked_profile_id: r.guests.linked_profile_id ?? null,
+      position: r.position ?? 0,
+    })
   }
-  for (const k of Object.keys(guestsByRequest)) {
-    guestsByRequest[k].sort((a, b) => a.position - b.position)
-  }
+  for (const list of Object.values(guestsByRequest)) list.sort((a, b) => a.position - b.position)
 
-  // Admin-only: fetch the full guest pool + linkable accounts so the
-  // panel's "+ Add guest to booking" picker works without an extra
-  // round-trip. Cheap enough to load eagerly.
-  let allGuestsForPicker: {
-    id: string
-    full_name: string
-    linked: boolean
-    role: string | null
-  }[] = []
-  let linkableProfilesForPicker: {
-    id: string
-    full_name: string
-    role: string
-  }[] = []
-  if (isAdmin) {
-    const [poolRes, allProfRes, existingLinksRes] = await Promise.all([
-      supabase
-        .from('guests')
-        .select(
-          'id, full_name, linked_profile_id, profiles:profiles!guests_linked_profile_id_fkey(role)',
-        )
-        .order('full_name'),
-      supabase
-        .from('profiles')
-        .select('id, full_name, role')
-        .in('role', ['admin', 'family'])
-        .order('full_name'),
-      supabase
-        .from('guests')
-        .select('linked_profile_id')
-        .not('linked_profile_id', 'is', null),
-    ])
-    allGuestsForPicker = ((poolRes.data as any[]) ?? []).map((g) => ({
-      id: g.id,
+  // Admin-only guest data — the pool is empty for everyone else, so
+  // cleaners/family never receive other people's notes.
+  const guestPool = guestPoolRes?.data ?? []
+  const allGuestsForPicker: PickerGuest[] = guestPool.map((g) => ({
+    id: g.id,
+    full_name: g.full_name,
+    linked: !!g.linked_profile_id,
+    role: g.profiles?.role ?? null,
+  }))
+  const linkedProfileIds = new Set(guestPool.map((g) => g.linked_profile_id).filter(Boolean))
+  const linkableProfilesForPicker: LinkableProfile[] = (familyProfilesRes?.data ?? []).filter(
+    (p) => !linkedProfileIds.has(p.id),
+  )
+  const requesterIds = new Set(visibleRequests.map((r) => r.requested_by))
+  const requesterGuestNotesById: Record<string, RequesterNotes> = {}
+  for (const g of guestPool) {
+    if (!g.linked_profile_id || !requesterIds.has(g.linked_profile_id)) continue
+    requesterGuestNotesById[g.linked_profile_id] = {
+      guest_id: g.id,
       full_name: g.full_name,
-      linked: !!g.linked_profile_id,
-      role: (g.profiles as any)?.role ?? null,
-    }))
-    const linkedSet = new Set(
-      ((existingLinksRes.data as any[]) ?? [])
-        .map((g) => g.linked_profile_id)
-        .filter(Boolean),
-    )
-    linkableProfilesForPicker = ((allProfRes.data as any[]) ?? []).filter(
-      (p: any) => !linkedSet.has(p.id),
-    )
-  }
-
-  // Admin-only: fetch guest notes for every requester whose request is
-  // visible, by joining on guests.linked_profile_id. The slide-over
-  // surfaces these as a condensed read-only summary. Cleaner/family
-  // users never see other people's notes (this fetch is gated on isAdmin).
-  //
-  // The map is keyed by the requester's profile id (i.e. the
-  // booking_request's requested_by) so the panel can look up notes for
-  // whoever owns the selected request.
-  const requesterGuestNotesById: Record<
-    string,
-    {
-      guest_id: string
-      full_name: string
-      dietary_notes: string | null
-      allergies: string | null
-      room_preference: string | null
-      things_they_bring: string | null
-      general_notes: string | null
-    }
-  > = {}
-  if (isAdmin) {
-    const requesterIds = Array.from(
-      new Set(visibleRequests.map((r: any) => r.requested_by).filter(Boolean)),
-    )
-    if (requesterIds.length > 0) {
-      const { data: guestRows } = await supabase
-        .from('guests')
-        .select(
-          'id, full_name, linked_profile_id, dietary_notes, allergies, room_preference, things_they_bring, general_notes',
-        )
-        .in('linked_profile_id', requesterIds)
-      for (const g of (guestRows as any[]) ?? []) {
-        if (!g.linked_profile_id) continue
-        requesterGuestNotesById[g.linked_profile_id] = {
-          guest_id: g.id,
-          full_name: g.full_name,
-          dietary_notes: g.dietary_notes,
-          allergies: g.allergies,
-          room_preference: g.room_preference,
-          things_they_bring: g.things_they_bring,
-          general_notes: g.general_notes,
-        }
-      }
+      dietary_notes: g.dietary_notes,
+      allergies: g.allergies,
+      room_preference: g.room_preference,
+      things_they_bring: g.things_they_bring,
+      general_notes: g.general_notes,
     }
   }
 
-  // Compute "needs beds" count
-  const needsBedsCount =
-    ((needsBedsRes.data as any[]) ?? []).filter(
-      (r) => !r.bookings || r.bookings.length === 0
-    ).length
-
-  // "Staying tonight" + "arriving tomorrow" + "cots needed this month"
-  const stayingTonight = visibleBookings.filter(
-    (b) => b.check_in <= today && b.check_out > today
-  ).length
-
+  // Status strip counters
   const tomorrow = addDaysISO(today, 1)
-  const arrivingTomorrow = visibleBookings.filter(
-    (b) => b.check_in === tomorrow
-  ).length
-
-  const cotsNeededThisMonth = allChildren.filter(
-    (c) =>
-      c.sleep_arrangement === 'cot' &&
-      visibleRequests.some((r) => r.id === c.request_id)
-  ).length
-
-  // Build per-room beds map for the panel
-  const bedsByRoom = new Map<string, any[]>()
-  for (const b of beds) {
-    if (!bedsByRoom.has(b.room_id)) bedsByRoom.set(b.room_id, [])
-    bedsByRoom.get(b.room_id)!.push(b)
+  const visibleRequestIds = new Set(visibleRequests.map((r) => r.id))
+  const statusCounts = {
+    stayingTonight: visibleBookings.filter((b) => b.check_in <= today && b.check_out > today).length,
+    arrivingTomorrow: visibleBookings.filter((b) => b.check_in === tomorrow).length,
+    pendingCount: pendingCountRes?.count ?? 0,
+    needsBedsCount: (needsBedsRes?.data ?? []).filter((r) => !r.bookings || r.bookings.length === 0)
+      .length,
+    cotsNeededThisMonth: allChildren.filter(
+      (c) => c.sleep_arrangement === 'cot' && visibleRequestIds.has(c.request_id),
+    ).length,
   }
-  const roomsWithBeds = rooms.map((r) => ({
+
+  const bedsByRoom = new Map<string, PanelRoom['beds']>()
+  for (const b of bedsRes.data ?? []) {
+    const list = bedsByRoom.get(b.room_id)
+    if (list) list.push(b)
+    else bedsByRoom.set(b.room_id, [b])
+  }
+  const rooms: PanelRoom[] = (roomsRes.data ?? []).map((r) => ({
     ...r,
+    floor: r.floor ?? 0,
     beds: bedsByRoom.get(r.id) ?? [],
   }))
 
@@ -327,35 +222,28 @@ export default async function HousePage({
       profile={profile}
       isAdmin={isAdmin}
       today={today}
-      monthLabel={monthLabel}
+      monthLabel={windowLabel(startISO, endISO)}
       startISO={startISO}
-      endISO={endISO}
       days={days}
       prevStart={addDaysISO(startISO, -WINDOW_DAYS)}
-      nextStart={addDaysISO(startISO, +WINDOW_DAYS)}
+      nextStart={addDaysISO(startISO, WINDOW_DAYS)}
       thisMonthStart={today}
-      rooms={roomsWithBeds}
+      rooms={rooms}
       visibleBookings={visibleBookings}
       visibleRequests={visibleRequests}
       allChildren={allChildren}
-      templates={templates}
-      checks={checks}
+      templates={templatesRes.data ?? []}
+      checks={checksRes.data ?? []}
       requesterGuestNotesById={requesterGuestNotesById}
       guestsByRequest={guestsByRequest}
       allGuestsForPicker={allGuestsForPicker}
       linkableProfilesForPicker={linkableProfilesForPicker}
-      statusCounts={{
-        stayingTonight,
-        arrivingTomorrow,
-        pendingCount,
-        needsBedsCount,
-        cotsNeededThisMonth,
-      }}
+      statusCounts={statusCounts}
       selectedBookingId={sp.booking ?? null}
       selectedRequestId={sp.request ?? null}
       savedMessage={sp.saved ?? null}
       errorMessage={sp.error ?? null}
-      roomStatuses={Object.fromEntries(await getAllRoomStatuses(supabase, today))}
+      roomStatuses={Object.fromEntries(roomStatuses)}
     />
   )
 }
