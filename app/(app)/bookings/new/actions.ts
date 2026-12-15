@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
+import { requireRole, APPROVED_ROLES } from '@/lib/auth'
 import { todayISO } from '@/lib/dates'
 
 type AgeBand = 'infant' | 'toddler' | 'child'
@@ -26,6 +27,7 @@ function isValidArrangement(age: AgeBand, sleep: SleepArrangement): boolean {
 }
 
 export async function createBookingRequest(formData: FormData) {
+  await requireRole(APPROVED_ROLES)
   const supabase = await createClient()
   const {
     data: { user },

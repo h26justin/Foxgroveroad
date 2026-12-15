@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
-import { requireProfile, requireAdmin } from '@/lib/auth'
+import { requireAdmin, requireRole, APPROVED_ROLES } from '@/lib/auth'
 
 /**
  * Create a new issue. Admins or cleaners can call this.
@@ -16,7 +16,7 @@ import { requireProfile, requireAdmin } from '@/lib/auth'
 export async function createIssue(
   formData: FormData
 ): Promise<{ ok?: true; issue_id?: string; error?: string }> {
-  const profile = await requireProfile()
+  const profile = await requireRole(APPROVED_ROLES)
   if (profile.role !== 'admin' && profile.role !== 'cleaner') {
     return { error: 'Only cleaners and admins can report issues' }
   }
@@ -138,7 +138,7 @@ export async function editIssueDescription(
   issueId: string,
   description: string
 ): Promise<{ ok?: true; error?: string }> {
-  await requireProfile()
+  await requireRole(APPROVED_ROLES)
   const supabase = await createClient()
 
   const trimmed = description.trim()

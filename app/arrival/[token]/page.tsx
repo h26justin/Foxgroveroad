@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { asSettingsMap } from '@/lib/house-settings'
@@ -12,6 +13,30 @@ import { asSettingsMap } from '@/lib/house-settings'
  * page is anonymous — calendar-app style.
  */
 export const dynamic = 'force-dynamic'
+
+// Token-gated page: keep it out of search indexes and don't leak the URL
+// via the Referer header on outbound links. (Referrer-Policy: no-referrer
+// is also sent as a response header for /arrival/* from next.config.ts.)
+export const metadata: Metadata = {
+  robots: { index: false, follow: false, nocache: true },
+  referrer: 'no-referrer',
+}
+
+const BOOKING_COLS =
+  'id, check_in, check_out, adults, children, notes, requested_by, requester:profiles!booking_requests_requested_by_fkey(full_name)'
+
+/** Days after check-out that a link keeps working when no explicit expiry is set. */
+const DEFAULT_GRACE_DAYS = 2
+
+function isExpired(checkOut: string, explicitExpiry: string | null | undefined) {
+  const expiry = explicitExpiry
+    ? new Date(explicitExpiry)
+    : new Date(
+        new Date(checkOut + 'T23:59:59Z').getTime() +
+          DEFAULT_GRACE_DAYS * 24 * 60 * 60 * 1000,
+      )
+  return Number.isNaN(expiry.getTime()) || Date.now() > expiry.getTime()
+}
 
 export default async function ArrivalPacketPage({
   params,
@@ -28,17 +53,24 @@ export default async function ArrivalPacketPage({
 
   const admin = createAdminClient()
 
-  const { data: booking } = await admin
-    .from('booking_requests')
-    .select(
-      'id, check_in, check_out, adults, children, notes, requested_by, requester:profiles!booking_requests_requested_by_fkey(full_name)',
-    )
-    .eq('arrival_token', token)
-    .eq('status', 'approved')
-    .maybeSingle()
+  // arrival_token_expires_at arrives with db/11_improvements.sql. Until
+  // that migration is applied the column doesn't exist (Postgres 42703),
+  // so retry without it and fall back to check_out + grace period.
+  const lookup = (cols: string) =>
+    admin
+      .from('booking_requests')
+      .select(cols)
+      .eq('arrival_token', token)
+      .eq('status', 'approved')
+      .maybeSingle()
 
+  let res = await lookup(`${BOOKING_COLS}, arrival_token_expires_at`)
+  if (res.error?.code === '42703') res = await lookup(BOOKING_COLS)
+
+  const booking = res.data
   if (!booking) notFound()
   const b = booking as any
+  if (isExpired(b.check_out, b.arrival_token_expires_at)) notFound()
 
   const [settingsRes, bedsRes] = await Promise.all([
     admin.from('house_settings').select('key, value'),

@@ -59,6 +59,8 @@ export async function GET(
       // newly-approved bookings quickly without us serving stale data
       // for hours.
       'cache-control': 'private, max-age=300, must-revalidate',
+      'x-robots-tag': 'noindex, nofollow',
+      'referrer-policy': 'no-referrer',
     },
   })
 }
@@ -105,7 +107,35 @@ function buildIcs(userName: string, requests: ReqRow[]): string {
   }
 
   lines.push('END:VCALENDAR')
-  return lines.join('\r\n') + '\r\n'
+  return lines.map(foldLine).join('\r\n') + '\r\n'
+}
+
+/**
+ * RFC 5545 §3.1: lines SHOULD NOT exceed 75 octets (excluding CRLF).
+ * Longer lines are split and each continuation starts with a single
+ * space. Splits on UTF-8 octet boundaries without breaking a multi-byte
+ * character.
+ */
+function foldLine(line: string): string {
+  const enc = new TextEncoder()
+  if (enc.encode(line).length <= 75) return line
+  const parts: string[] = []
+  let current = ''
+  let currentBytes = 0
+  let limit = 75 // first line 75; continuations 74 + the leading space
+  for (const ch of line) {
+    const n = enc.encode(ch).length
+    if (currentBytes + n > limit) {
+      parts.push(current)
+      current = ''
+      currentBytes = 0
+      limit = 74
+    }
+    current += ch
+    currentBytes += n
+  }
+  parts.push(current)
+  return parts.join('\r\n ')
 }
 
 /** YYYY-MM-DD → YYYYMMDD. */
@@ -132,7 +162,7 @@ function toIcsDateTime(d: Date): string {
 function escapeText(s: string): string {
   return s
     .replace(/\\/g, '\\\\')
-    .replace(/\n/g, '\\n')
+    .replace(/\r\n|\r|\n/g, '\\n')
     .replace(/,/g, '\\,')
     .replace(/;/g, '\\;')
 }

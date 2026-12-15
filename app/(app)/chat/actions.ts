@@ -2,12 +2,12 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
-import { requireProfile } from '@/lib/auth'
+import { requireRole, APPROVED_ROLES } from '@/lib/auth'
 
 export async function postMessage(
   formData: FormData,
 ): Promise<{ ok?: true; error?: string }> {
-  const profile = await requireProfile()
+  const profile = await requireRole(APPROVED_ROLES)
   const body = String(formData.get('body') ?? '').trim()
   const scopeRaw = String(formData.get('scope') ?? 'general').trim()
   const bookingId = String(formData.get('booking_request_id') ?? '').trim() || null
@@ -34,7 +34,7 @@ export async function postMessage(
 export async function softDeleteMessage(
   id: string,
 ): Promise<{ ok?: true; error?: string }> {
-  await requireProfile()
+  await requireRole(APPROVED_ROLES)
   if (!id) return { error: 'Missing id' }
   const supabase = await createClient()
   // RLS allows update only if author_id = auth.uid() OR is_admin.

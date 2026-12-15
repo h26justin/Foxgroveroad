@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
-import { requireAdmin, requireProfile } from '@/lib/auth'
+import { requireAdmin, requireRole, STAFF_ROLES } from '@/lib/auth'
 
 /**
  * Translate a raw Postgres / Supabase error message into something a
@@ -188,7 +188,7 @@ export async function togglePrearrivalCheck(
   roomId: string,
   shouldCheck: boolean
 ): Promise<{ ok?: true; error?: string }> {
-  const profile = await requireProfile()
+  const profile = await requireRole(STAFF_ROLES)
   if (profile.role !== 'admin' && profile.role !== 'cleaner') {
     return { error: 'Only admins and cleaners can update checklists.' }
   }

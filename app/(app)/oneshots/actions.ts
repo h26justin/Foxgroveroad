@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
-import { requireAdmin, requireProfile } from '@/lib/auth'
+import { requireAdmin, requireRole, STAFF_ROLES } from '@/lib/auth'
 
 /**
  * Admin posts an ad-hoc task ("clean garden table", "fix bathroom tap").
@@ -98,7 +98,7 @@ export async function createOneshotTask(
 export async function completeOneshotTask(
   taskId: string,
 ): Promise<{ ok?: true; error?: string }> {
-  const profile = await requireProfile()
+  const profile = await requireRole(STAFF_ROLES)
   if (profile.role !== 'admin' && profile.role !== 'cleaner') {
     return { error: 'Only cleaners and admins can complete tasks' }
   }
@@ -128,7 +128,7 @@ export async function completeOneshotTask(
 export async function reopenOneshotTask(
   taskId: string,
 ): Promise<{ ok?: true; error?: string }> {
-  const profile = await requireProfile()
+  const profile = await requireRole(STAFF_ROLES)
   if (profile.role !== 'admin' && profile.role !== 'cleaner') {
     return { error: 'Not allowed' }
   }

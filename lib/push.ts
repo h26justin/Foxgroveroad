@@ -3,12 +3,47 @@ import 'server-only'
 import webpush from 'web-push'
 import { createAdminClient } from '@/lib/supabase/admin'
 
+/**
+ * Push service hosts we're willing to deliver to. A subscription endpoint
+ * is attacker-controlled input (it comes from the browser), so without
+ * this the server could be made to POST to arbitrary URLs (SSRF).
+ */
+const PUSH_HOST_EXACT = new Set([
+  'fcm.googleapis.com',
+  'android.googleapis.com',
+  'updates.push.services.mozilla.com',
+  'web.push.apple.com',
+])
+const PUSH_HOST_SUFFIXES = ['.push.apple.com', '.notify.windows.com']
+
+export function isAllowedPushEndpoint(endpoint: string): boolean {
+  if (endpoint.length > 2048) return false
+  let url: URL
+  try {
+    url = new URL(endpoint)
+  } catch {
+    return false
+  }
+  if (url.protocol !== 'https:' || url.username || url.password) return false
+  if (url.port && url.port !== '443') return false
+  const host = url.hostname.toLowerCase()
+  return (
+    PUSH_HOST_EXACT.has(host) ||
+    PUSH_HOST_SUFFIXES.some((suffix) => host.endsWith(suffix))
+  )
+}
+
 let vapidConfigured = false
 function ensureVapid(): boolean {
   if (vapidConfigured) return true
   const pub = process.env.VAPID_PUBLIC_KEY
   const priv = process.env.VAPID_PRIVATE_KEY
-  const subject = process.env.VAPID_SUBJECT || 'mailto:justin@jvhammond.com'
+  // VAPID_SUBJECT should be a mailto: or https: contact for the push
+  // services; no personal address is baked into the source.
+  const subject = process.env.VAPID_SUBJECT || 'mailto:admin@example.invalid'
+  if (!process.env.VAPID_SUBJECT) {
+    console.warn('[push] VAPID_SUBJECT not set; using a placeholder contact')
+  }
   if (!pub || !priv) {
     console.warn(
       '[push] VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY env vars not set; skipping push',
@@ -46,11 +81,13 @@ export async function sendPushToUsers(
     return
   }
   if (!subs || subs.length === 0) return
+  const deliverable = subs.filter((s) => isAllowedPushEndpoint(s.endpoint))
+  if (deliverable.length === 0) return
 
   const body = JSON.stringify(payload)
 
   await Promise.allSettled(
-    subs.map(async (s: any) => {
+    deliverable.map(async (s: any) => {
       try {
         await webpush.sendNotification(
           {

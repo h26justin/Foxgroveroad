@@ -3,8 +3,10 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
+import { requireRole } from '@/lib/auth'
 
 export async function assignBeds(formData: FormData) {
+  await requireRole(['admin'])
   const supabase = await createClient()
   const {
     data: { user },
@@ -101,6 +103,7 @@ export async function assignBeds(formData: FormData) {
 }
 
 export async function unassignBeds(formData: FormData) {
+  await requireRole(['admin'])
   const supabase = await createClient()
   const requestId = String(formData.get('request_id') ?? '')
   if (!requestId) redirect('/admin/bookings')

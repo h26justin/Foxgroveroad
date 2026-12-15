@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
-import { requireAdmin, requireProfile } from '@/lib/auth'
+import { requireAdmin, requireRole, APPROVED_ROLES } from '@/lib/auth'
 import { logAdminAction } from '@/lib/audit'
 
 export async function createAnnouncement(formData: FormData) {
@@ -90,7 +90,7 @@ export async function deactivateAnnouncement(formData: FormData) {
  * so this is auth-as-user (not admin). RLS handles the user_id check.
  */
 export async function dismissAnnouncement(announcementId: string) {
-  const profile = await requireProfile()
+  const profile = await requireRole(APPROVED_ROLES)
   if (!announcementId) return
 
   const supabase = await createClient()

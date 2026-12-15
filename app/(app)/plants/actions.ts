@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
-import { requireAdmin, requireProfile } from '@/lib/auth'
+import { requireAdmin, requireRole, STAFF_ROLES } from '@/lib/auth'
 
 /**
  * Cleaner or admin records that they watered a plant.
@@ -11,7 +11,7 @@ import { requireAdmin, requireProfile } from '@/lib/auth'
 export async function recordPlantWatering(
   plantId: string,
 ): Promise<{ wateringId?: string; error?: string }> {
-  const profile = await requireProfile()
+  const profile = await requireRole(STAFF_ROLES)
   if (profile.role !== 'admin' && profile.role !== 'cleaner') {
     return { error: 'Only cleaners and admins can water plants' }
   }
@@ -40,7 +40,7 @@ export async function recordPlantWatering(
 export async function undoPlantWatering(
   wateringId: string,
 ): Promise<{ ok?: true; error?: string }> {
-  await requireProfile()
+  await requireRole(STAFF_ROLES)
   if (!wateringId) return { error: 'Missing watering id' }
 
   const supabase = await createClient()

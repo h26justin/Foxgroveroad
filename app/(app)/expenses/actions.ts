@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
-import { requireProfile } from '@/lib/auth'
+import { requireRole } from '@/lib/auth'
 
 const CATEGORIES = [
   'utilities',
@@ -21,7 +21,7 @@ function isWriter(role: string) {
 export async function createExpense(
   formData: FormData,
 ): Promise<{ ok?: true; error?: string }> {
-  const profile = await requireProfile()
+  const profile = await requireRole(['admin', 'family'])
   if (!isWriter(profile.role)) {
     return { error: 'Only admin/family can log expenses.' }
   }
@@ -67,7 +67,7 @@ export async function createExpense(
 export async function deleteExpense(
   id: string,
 ): Promise<{ ok?: true; error?: string }> {
-  const profile = await requireProfile()
+  const profile = await requireRole(['admin', 'family'])
   if (!id) return { error: 'Missing id' }
   const supabase = await createClient()
   // RLS will gate to admin OR own row
