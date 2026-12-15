@@ -8,6 +8,9 @@ import {
   type HouseSettingKey,
 } from '@/lib/house-settings'
 import { updateHouseSettings } from './actions'
+import { aiEnabled } from '@/lib/ai/client'
+import { todayISO, formatDateRange } from '@/lib/dates'
+import { WelcomeNoteDrafter, type DraftableBooking } from './WelcomeNoteDrafter'
 
 export const revalidate = 30
 
@@ -39,7 +42,25 @@ export default async function HouseInfoPage({
     .from('house_settings')
     .select('key, value')
 
-  const settings = asSettingsMap((rows as any[]) ?? [])
+  const settings = asSettingsMap(rows ?? [])
+
+  let draftable: DraftableBooking[] | null = null
+  if (await aiEnabled()) {
+    const { data: upcoming } = await supabase
+      .from('booking_requests')
+      .select('id, check_in, check_out, requester:profiles!booking_requests_requested_by_fkey(full_name)')
+      .eq('status', 'approved')
+      .gte('check_out', todayISO())
+      .order('check_in')
+      .limit(20)
+    draftable = (upcoming ?? []).map((b) => {
+      const requester = Array.isArray(b.requester) ? b.requester[0] : b.requester
+      return {
+        id: b.id,
+        label: `${requester?.full_name ?? 'Guest'} · ${formatDateRange(b.check_in, b.check_out)}`,
+      }
+    })
+  }
 
   return (
     <div className="max-w-2xl">
@@ -67,6 +88,8 @@ export default async function HouseInfoPage({
       {saved && <div className="fg-msg-success mb-6">Saved.</div>}
       {error && <div className="fg-msg-error mb-6">{error}</div>}
 
+      {draftable && <WelcomeNoteDrafter bookings={draftable} />}
+
       <form action={updateHouseSettings} className="fg-card p-6 space-y-5">
         {HOUSE_SETTING_KEYS.map((key) => {
           const isMulti = MULTILINE_KEYS.includes(key)
@@ -77,6 +100,10 @@ export default async function HouseInfoPage({
               </label>
               {isMulti ? (
                 <textarea
+                  // Re-mount when the saved value changes (e.g. the AI
+                  // welcome-note drafter saved arrival_notes) so the
+                  // uncontrolled field doesn't keep a stale default.
+                  key={settings[key]}
                   id={key}
                   name={key}
                   rows={4}

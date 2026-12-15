@@ -3,8 +3,9 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
-import { requireAdmin, requireProfile } from '@/lib/auth'
+import { requireAdmin, requireRole, APPROVED_ROLES } from '@/lib/auth'
 import { logAdminAction } from '@/lib/audit'
+import { notifyAfter } from '@/lib/notify'
 
 export async function createAnnouncement(formData: FormData) {
   const profile = await requireAdmin()
@@ -53,6 +54,15 @@ export async function createAnnouncement(formData: FormData) {
     payload: { body, dismissible },
   })
 
+  notifyAfter({
+    roles: ['admin', 'cleaner', 'family'],
+    excludeUserId: profile.id,
+    kind: 'announcement',
+    title: 'New announcement',
+    body: body.length > 140 ? `${body.slice(0, 137)}…` : body,
+    url: '/dashboard',
+  })
+
   revalidatePath('/', 'layout')
   revalidatePath('/admin/announcements')
   redirect('/admin/announcements?saved=Posted')
@@ -90,7 +100,7 @@ export async function deactivateAnnouncement(formData: FormData) {
  * so this is auth-as-user (not admin). RLS handles the user_id check.
  */
 export async function dismissAnnouncement(announcementId: string) {
-  const profile = await requireProfile()
+  const profile = await requireRole(APPROVED_ROLES)
   if (!announcementId) return
 
   const supabase = await createClient()

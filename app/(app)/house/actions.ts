@@ -17,6 +17,8 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { requireAdmin } from '@/lib/auth'
 import { logAdminAction } from '@/lib/audit'
+import { notifyAfter } from '@/lib/notify'
+import { formatDateRange } from '@/lib/dates'
 
 import {
   approveRequest as approveRequestImpl,
@@ -115,13 +117,14 @@ export async function cancelApprovedBooking(
   const supabase = await createClient()
 
   // Mark the request cancelled
-  const { error: reqErr } = await supabase
+  const { data: cancelled, error: reqErr } = await supabase
     .from('booking_requests')
     .update({
       status: 'cancelled',
       decided_at: new Date().toISOString(),
     })
     .eq('id', requestId)
+    .select('requested_by, check_in, check_out')
 
   if (reqErr) return { error: reqErr.message }
 
@@ -139,6 +142,17 @@ export async function cancelApprovedBooking(
     targetKind: 'booking_request',
     targetId: requestId,
   })
+
+  for (const row of cancelled ?? []) {
+    notifyAfter({
+      userIds: [row.requested_by],
+      excludeUserId: me.id,
+      kind: 'booking_cancelled',
+      title: 'Your booking was cancelled',
+      body: formatDateRange(row.check_in, row.check_out),
+      url: '/bookings',
+    })
+  }
 
   revalidatePath('/house')
   revalidatePath('/bookings')
@@ -310,6 +324,15 @@ export async function createBookingForUser(
   if (insErr || !row) {
     return { error: insErr?.message ?? 'Failed to create booking' }
   }
+
+  notifyAfter({
+    userIds: [requestedBy],
+    excludeUserId: profile.id,
+    kind: 'booking_approved',
+    title: 'A booking was added for you',
+    body: formatDateRange(checkIn, checkOut),
+    url: '/bookings',
+  })
 
   revalidatePath('/house')
   revalidatePath('/bookings')

@@ -4,8 +4,10 @@ import { randomBytes } from 'crypto'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
+import { requireRole, APPROVED_ROLES } from '@/lib/auth'
 
 export async function updateProfile(formData: FormData) {
+  await requireRole(APPROVED_ROLES)
   const supabase = await createClient()
   const {
     data: { user },
@@ -40,6 +42,7 @@ export async function updateProfile(formData: FormData) {
  * profile's accessibility_mode field.
  */
 export async function updateAccessibilityMode(formData: FormData) {
+  await requireRole(APPROVED_ROLES)
   const supabase = await createClient()
   const {
     data: { user },
@@ -73,6 +76,7 @@ export async function updateAccessibilityMode(formData: FormData) {
  * a single row in user_feature_prefs keyed by user_id.
  */
 export async function updateFeaturePrefs(formData: FormData) {
+  await requireRole(APPROVED_ROLES)
   const supabase = await createClient()
   const {
     data: { user },
@@ -110,6 +114,7 @@ export async function updateFeaturePrefs(formData: FormData) {
  * leaked.
  */
 export async function regenerateCalendarToken() {
+  await requireRole(APPROVED_ROLES)
   const supabase = await createClient()
   const {
     data: { user },

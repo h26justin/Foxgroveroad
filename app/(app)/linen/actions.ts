@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
-import { requireProfile } from '@/lib/auth'
+import { requireRole, STAFF_ROLES } from '@/lib/auth'
 
 const PILLOWS_PER_BED: Record<string, number> = {
   single: 2,
@@ -35,7 +35,7 @@ export async function recomputeLinenFromBeds(): Promise<{
   updated?: number
   error?: string
 }> {
-  const profile = await requireProfile()
+  const profile = await requireRole(['admin'])
   if (profile.role !== 'admin') {
     return { error: 'Only admins can recompute linen requirements.' }
   }
@@ -161,7 +161,7 @@ export async function updateLinenCount(
   field: 'clean_count' | 'dirty_count' | 'washing_count',
   delta: number
 ): Promise<{ ok?: true; error?: string }> {
-  const profile = await requireProfile()
+  const profile = await requireRole(STAFF_ROLES)
   if (profile.role !== 'admin' && profile.role !== 'cleaner') {
     return { error: 'Only admins and cleaners can update linen counts.' }
   }

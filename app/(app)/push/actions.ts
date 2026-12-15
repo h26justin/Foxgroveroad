@@ -1,7 +1,7 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
-import { requireProfile } from '@/lib/auth'
+import { requireRole, APPROVED_ROLES } from '@/lib/auth'
 
 /**
  * Store a Web Push subscription for the current user. Idempotent:
@@ -11,7 +11,7 @@ import { requireProfile } from '@/lib/auth'
 export async function subscribePush(
   formData: FormData,
 ): Promise<{ ok?: true; error?: string }> {
-  const profile = await requireProfile()
+  const profile = await requireRole(APPROVED_ROLES)
   const endpoint = String(formData.get('endpoint') ?? '').trim()
   const p256dh = String(formData.get('p256dh') ?? '').trim()
   const auth = String(formData.get('auth') ?? '').trim()
@@ -19,6 +19,21 @@ export async function subscribePush(
 
   if (!endpoint || !p256dh || !auth) {
     return { error: 'Missing subscription data' }
+  }
+  // Only accept real push-service endpoints (https on a known host) so a
+  // crafted subscription can't make the server POST to arbitrary URLs.
+  const { isAllowedPushEndpoint } = await import('@/lib/push')
+  if (!isAllowedPushEndpoint(endpoint)) {
+    return { error: 'Unsupported push endpoint' }
+  }
+  // Keys are base64url; cap length so junk can't bloat the table.
+  if (
+    !/^[A-Za-z0-9_-]+={0,2}$/.test(p256dh) ||
+    !/^[A-Za-z0-9_-]+={0,2}$/.test(auth) ||
+    p256dh.length > 200 ||
+    auth.length > 100
+  ) {
+    return { error: 'Invalid subscription keys' }
   }
 
   const supabase = await createClient()
@@ -45,7 +60,7 @@ export async function subscribePush(
 export async function unsubscribePush(
   formData: FormData,
 ): Promise<{ ok?: true; error?: string }> {
-  const profile = await requireProfile()
+  const profile = await requireRole(APPROVED_ROLES)
   const endpoint = String(formData.get('endpoint') ?? '').trim()
   if (!endpoint) return { error: 'Missing endpoint' }
 
@@ -68,7 +83,7 @@ export async function sendTestPush(): Promise<{
   error?: string
   sent?: number
 }> {
-  const profile = await requireProfile()
+  const profile = await requireRole(APPROVED_ROLES)
   // Import inside the function so the client bundle never tries to
   // resolve `web-push` (it's a Node-only package).
   const { sendPushToUsers } = await import('@/lib/push')

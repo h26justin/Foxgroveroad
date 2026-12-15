@@ -13,6 +13,8 @@ export type AttachmentKind =
   | 'general'
   | 'room'
   | 'oneshot_task'
+  | 'task_completion'
+  | 'expense'
 
 export type Attachment = {
   id: string
@@ -91,14 +93,30 @@ export async function listAttachmentsForEntities(
 
   const supabase = await createClient()
 
-  const { data: rows, error } = await supabase
-    .from('attachments')
-    .select('id, created_at, created_by, storage_path, mime_type, size_bytes, kind, entity_id, caption')
-    .eq('kind', kind)
-    .in('entity_id', entityIds)
-    .order('created_at', { ascending: false })
+  // PostgREST puts .in() values in the URL; hundreds of UUIDs overflow the
+  // URL limit and the request fails. Query in chunks and merge. Each
+  // entity's rows land in a single chunk, so per-entity order is kept.
+  const CHUNK = 100
+  const chunks: string[][] = []
+  for (let i = 0; i < entityIds.length; i += CHUNK) {
+    chunks.push(entityIds.slice(i, i + CHUNK))
+  }
+  const responses = await Promise.all(
+    chunks.map((ids) =>
+      supabase
+        .from('attachments')
+        .select('id, created_at, created_by, storage_path, mime_type, size_bytes, kind, entity_id, caption')
+        .eq('kind', kind)
+        .in('entity_id', ids)
+        .order('created_at', { ascending: false }),
+    ),
+  )
+  const rows = responses.flatMap((r) => {
+    if (r.error) console.error('[attachments] list failed:', r.error.message)
+    return r.data ?? []
+  })
 
-  if (error || !rows || rows.length === 0) return result
+  if (rows.length === 0) return result
 
   const paths = rows.map((r) => r.storage_path)
   const { data: signed } = await supabase.storage

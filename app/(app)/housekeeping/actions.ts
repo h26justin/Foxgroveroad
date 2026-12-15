@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
-import { requireProfile } from '@/lib/auth'
+import { requireRole, APPROVED_ROLES, STAFF_ROLES } from '@/lib/auth'
 
 /**
  * Records a completion for the given task template.
@@ -14,7 +14,7 @@ import { requireProfile } from '@/lib/auth'
 export async function markTaskComplete(
   taskTemplateId: string
 ): Promise<{ completionId?: string; error?: string }> {
-  const profile = await requireProfile()
+  const profile = await requireRole(STAFF_ROLES)
 
   if (profile.role !== 'admin' && profile.role !== 'cleaner') {
     return { error: 'Only cleaners and admins can mark tasks complete.' }
@@ -51,7 +51,7 @@ export async function markTaskComplete(
 export async function undoTaskComplete(
   completionId: string
 ): Promise<{ ok?: true; error?: string }> {
-  await requireProfile()
+  await requireRole(STAFF_ROLES)
 
   if (!completionId) {
     return { error: 'Missing completion id' }
@@ -80,7 +80,7 @@ export async function undoTaskComplete(
 export async function saveRoomOrder(
   orderedRoomIds: string[]
 ): Promise<{ ok?: true; error?: string }> {
-  const profile = await requireProfile()
+  const profile = await requireRole(APPROVED_ROLES)
   const supabase = await createClient()
 
   // Wipe their existing ordering

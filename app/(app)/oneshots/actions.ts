@@ -2,7 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
-import { requireAdmin, requireProfile } from '@/lib/auth'
+import { requireAdmin, requireRole, STAFF_ROLES } from '@/lib/auth'
+import { notifyAfter } from '@/lib/notify'
 
 /**
  * Admin posts an ad-hoc task ("clean garden table", "fix bathroom tap").
@@ -68,26 +69,17 @@ export async function createOneshotTask(
 
   revalidatePath('/housekeeping')
 
-  // Notify cleaners (best-effort — don't fail the task creation if push
-  // misfires). Dynamic import keeps web-push out of any client bundle.
-  try {
-    const { sendPushToUsers, getCleanerUserIds } = await import('@/lib/push')
-    const cleanerIds = await getCleanerUserIds()
-    if (cleanerIds.length > 0) {
-      const preview =
-        description.length > 80
-          ? description.slice(0, 77) + '…'
-          : description
-      await sendPushToUsers(cleanerIds, {
-        title: priority === 'urgent' ? '⚠ Urgent task' : 'New task',
-        body: preview,
-        url: '/housekeeping',
-        tag: `oneshot-${row.id}`,
-      })
-    }
-  } catch (err: any) {
-    console.error('[oneshot] push notify failed:', err?.message ?? err)
-  }
+  // Notify cleaners after the response is sent (inbox + push + email).
+  const preview = description.length > 80 ? description.slice(0, 77) + '…' : description
+  notifyAfter({
+    roles: ['cleaner'],
+    excludeUserId: profile.id,
+    kind: 'task',
+    title: priority === 'urgent' ? '⚠ Urgent task' : 'New task',
+    body: preview,
+    url: '/housekeeping',
+    tag: `oneshot-${row.id}`,
+  })
 
   return { ok: true, task_id: row.id }
 }
@@ -98,7 +90,7 @@ export async function createOneshotTask(
 export async function completeOneshotTask(
   taskId: string,
 ): Promise<{ ok?: true; error?: string }> {
-  const profile = await requireProfile()
+  const profile = await requireRole(STAFF_ROLES)
   if (profile.role !== 'admin' && profile.role !== 'cleaner') {
     return { error: 'Only cleaners and admins can complete tasks' }
   }
@@ -128,7 +120,7 @@ export async function completeOneshotTask(
 export async function reopenOneshotTask(
   taskId: string,
 ): Promise<{ ok?: true; error?: string }> {
-  const profile = await requireProfile()
+  const profile = await requireRole(STAFF_ROLES)
   if (profile.role !== 'admin' && profile.role !== 'cleaner') {
     return { error: 'Not allowed' }
   }

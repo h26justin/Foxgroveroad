@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { notifyAfter } from '@/lib/notify'
 
 /**
  * Self-signup. Creates the auth user, then forces their profile role
@@ -60,28 +61,14 @@ export async function signup(formData: FormData) {
           { onConflict: 'id' },
         )
 
-      // Notify all admins via push. Wrapped in its own try/catch so a
-      // push failure can't block the signup — the user should still be
-      // able to land on /awaiting-approval cleanly.
-      try {
-        const { sendPushToUsers } = await import('@/lib/push')
-        const { data: admins } = await admin
-          .from('profiles')
-          .select('id')
-          .eq('role', 'admin')
-          .eq('is_deleted', false)
-        const adminIds = (admins as any[] | null)?.map((a) => a.id) ?? []
-        if (adminIds.length > 0) {
-          await sendPushToUsers(adminIds, {
-            title: 'New signup awaiting approval',
-            body: `${fullName} (${email}) just signed up. Tap to review.`,
-            url: '/admin/team',
-            tag: 'pending-signup',
-          })
-        }
-      } catch (pushErr) {
-        console.error('[signup] Push notification failed:', pushErr)
-      }
+      // Notify all admins (inbox + push + email) after the response.
+      notifyAfter({
+        roles: ['admin'],
+        kind: 'signup',
+        title: 'New signup awaiting approval',
+        body: `${fullName} (${email}) just signed up. Tap to review.`,
+        url: '/admin/team',
+      })
     } catch (profileErr) {
       // If we can't lock down the role, log loudly but don't block the
       // signup — the (app)/layout role check will still keep them out

@@ -3,7 +3,9 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
-import { todayISO } from '@/lib/dates'
+import { requireRole, APPROVED_ROLES } from '@/lib/auth'
+import { todayISO, formatDateRange } from '@/lib/dates'
+import { notifyAfter } from '@/lib/notify'
 
 type AgeBand = 'infant' | 'toddler' | 'child'
 type SleepArrangement = 'cot' | 'own_bed' | 'sharing_with_parent'
@@ -26,6 +28,7 @@ function isValidArrangement(age: AgeBand, sleep: SleepArrangement): boolean {
 }
 
 export async function createBookingRequest(formData: FormData) {
+  const me = await requireRole(APPROVED_ROLES)
   const supabase = await createClient()
   const {
     data: { user },
@@ -144,6 +147,16 @@ export async function createBookingRequest(formData: FormData) {
       )
     }
   }
+
+  const totalGuests = adults + childrenPayload.length
+  notifyAfter({
+    roles: ['admin'],
+    excludeUserId: user.id,
+    kind: 'booking_request',
+    title: `New booking request from ${me.full_name ?? 'someone'}`,
+    body: `${formatDateRange(checkIn, checkOut)} · ${totalGuests} guest${totalGuests === 1 ? '' : 's'}`,
+    url: `/house?request=${(created as { id: string }).id}`,
+  })
 
   revalidatePath('/bookings')
   revalidatePath('/house')

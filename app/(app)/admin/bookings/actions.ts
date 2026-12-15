@@ -5,6 +5,8 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { requireAdmin } from '@/lib/auth'
 import { logAdminAction } from '@/lib/audit'
+import { notifyAfter } from '@/lib/notify'
+import { formatDateRange } from '@/lib/dates'
 
 export async function approveRequest(formData: FormData) {
   const user = await requireAdmin()
@@ -13,7 +15,7 @@ export async function approveRequest(formData: FormData) {
 
   const supabase = await createClient()
 
-  const { error } = await supabase
+  const { data: approved, error } = await supabase
     .from('booking_requests')
     .update({
       status: 'approved',
@@ -22,11 +24,23 @@ export async function approveRequest(formData: FormData) {
     })
     .eq('id', id)
     .eq('status', 'pending')
+    .select('requested_by, check_in, check_out')
 
   if (error) {
     redirect(
       `/house?error=${encodeURIComponent(error.message)}`
     )
+  }
+
+  for (const row of approved ?? []) {
+    notifyAfter({
+      userIds: [row.requested_by],
+      excludeUserId: user.id,
+      kind: 'booking_approved',
+      title: 'Your booking is approved',
+      body: formatDateRange(row.check_in, row.check_out),
+      url: '/bookings',
+    })
   }
 
   await logAdminAction({
@@ -53,7 +67,7 @@ export async function declineRequest(formData: FormData) {
 
   const supabase = await createClient()
 
-  const { error } = await supabase
+  const { data: declined, error } = await supabase
     .from('booking_requests')
     .update({
       status: 'declined',
@@ -63,11 +77,23 @@ export async function declineRequest(formData: FormData) {
     })
     .eq('id', id)
     .eq('status', 'pending')
+    .select('requested_by, check_in, check_out')
 
   if (error) {
     redirect(
       `/house?error=${encodeURIComponent(error.message)}`
     )
+  }
+
+  for (const row of declined ?? []) {
+    notifyAfter({
+      userIds: [row.requested_by],
+      excludeUserId: user.id,
+      kind: 'booking_declined',
+      title: 'Your booking request was declined',
+      body: `${formatDateRange(row.check_in, row.check_out)}${reason ? ` · ${reason}` : ''}`,
+      url: '/bookings',
+    })
   }
 
   await logAdminAction({

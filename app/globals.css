@@ -2,45 +2,180 @@
 
 /* =====================================================================
    FOXGROVE ROAD — Design tokens
+   =====================================================================
+   Palette: warm cream / slate / gold, mapped onto semantic tokens so a
+   single dark-mode block (below) can re-theme the whole app.
+
+   Rules of thumb
+   - Text: --color-ink (primary), --color-muted (secondary, >= 6:1 on
+     cream). --color-faint is decoration / borders ONLY, never text.
+   - Gold text uses --color-gold-text (AA on cream/white). --color-gold
+     and --color-gold-soft are for fills, rules and icons.
+   - Anything sitting on a solid accent fill uses --color-on-accent.
+   - Fonts: --font-sans for UI/body/inputs/buttons, --font-serif for
+     h1–h3 display, --font-mono only for .fg-mono, numbers, dates, pills.
    ===================================================================== */
 
-@theme {
+@theme static {
+  /* Brand / base palette (names kept for backwards compatibility) */
   --color-cream:    #F4F3EF;
   --color-surface:  #FFFFFF;
   --color-card:     #FAFAF8;
   --color-warm:     #E2DFD8;
   --color-ink:      #1A1C26;
   --color-slate:    #2D3C4A;
-  --color-muted:    #6B7191;
+  --color-muted:    #565B78;
   --color-faint:    #B0ADAB;
 
   --color-gold:        #A8862E;
   --color-gold-soft:   #C8A84B;
-  --color-green:       #1A9E65;
-  --color-red:         #CC3333;
+  --color-gold-text:   #86691F;
+  --color-green:       #177A50;
+  --color-red:         #C42F2F;
   --color-blue:        #2B6CB0;
-  --color-amber:       #B5720A;
+  --color-amber:       #95600B;
 
-  --font-serif: Georgia, 'Times New Roman', serif;
-  --font-mono:  'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Semantic tokens */
+  --color-bg:            var(--color-cream);
+  --color-text:          var(--color-ink);
+  --color-text-muted:    var(--color-muted);
+  --color-border:        var(--color-warm);
+  --color-border-strong: var(--color-faint);
+  --color-hover:         #EFEDE7;
+  --color-pressed:       #E8E4DA;
+  --color-focus-ring:    #2B6CB0;
+  --color-on-accent:     #FFFFFF;
+  --color-on-slate:      #FFFFFF;
+  --color-slate-hover:   #1E2C38;
+  --color-gold-hover:    #B8942A;
+  --color-danger-hover:  #A82525;
+  --color-disabled:      #A3A8AC;
+  --color-inverse:       #1A1C26;
+  --color-on-inverse:    #F4F3EF;
+  --color-overlay:       rgba(31, 35, 36, 0.45);
+  --color-topnav:        rgba(255, 255, 255, 0.92);
+
+  --color-gold-tint:     rgba(168, 134, 46, 0.12);
+  --color-gold-border:   rgba(168, 134, 46, 0.40);
+  --color-success-soft:  rgba(23, 122, 80, 0.10);
+  --color-success-border: rgba(23, 122, 80, 0.25);
+  --color-warn-soft:     rgba(149, 96, 11, 0.12);
+  --color-danger-soft:   rgba(196, 47, 47, 0.10);
+  --color-danger-border: rgba(196, 47, 47, 0.25);
+  --color-info-soft:     rgba(43, 108, 176, 0.12);
+  --color-neutral-soft:  rgba(86, 91, 120, 0.12);
+
+  /* Fonts — the next/font variables are set on <html> in app/layout.tsx */
+  --font-sans:  var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: var(--font-source-serif), Georgia, 'Times New Roman', serif;
+  --font-mono:  var(--font-dm-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Type scale (generates text-label, text-meta … utilities) */
+  --text-label:   0.6875rem;  /* 11px — minimum for any text */
+  --text-meta:    0.75rem;    /* 12px */
+  --text-small:   0.875rem;   /* 14px */
+  --text-body:    1rem;       /* 16px */
+  --text-lead:    1.125rem;   /* 18px */
+  --text-title:   1.25rem;    /* 20px — h3 / card titles */
+  --text-heading: 1.5rem;     /* 24px — h2 */
+  --text-display: 2rem;       /* 32px — h1 */
+
+  /* Radii + shadows */
+  --radius-control: 10px;
+  --radius-card:    16px;
+  --shadow-pop:   0 8px 24px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.04);
+  --shadow-modal: 0 20px 60px rgba(0, 0, 0, 0.25);
 }
 
-html, body, #__next {
-  background: var(--color-cream);
-  color: var(--color-ink);
-  font-family: var(--font-serif);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+/* ---------------------------------------------------------------------
+   Dark mode — warm dark brown / charcoal, same token names.
+   --------------------------------------------------------------------- */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-cream:    #1F1B17;
+    --color-surface:  #2A251F;
+    --color-card:     #25211C;
+    --color-warm:     #3E372F;
+    --color-ink:      #F1EBDF;
+    --color-slate:    #C9D2DA;
+    --color-muted:    #B3AC9F;
+    --color-faint:    #6E665B;
+
+    --color-gold:        #D2B260;
+    --color-gold-soft:   #C8A84B;
+    --color-gold-text:   #E2C67A;
+    --color-green:       #5BC796;
+    --color-red:         #F07B7B;
+    --color-blue:        #86B4E8;
+    --color-amber:       #E7AE55;
+
+    --color-hover:         #332D26;
+    --color-pressed:       #3A342C;
+    --color-focus-ring:    #8DBBEE;
+    --color-on-accent:     #1F1B17;
+    --color-on-slate:      #1A1C26;
+    --color-slate-hover:   #E2E8ED;
+    --color-gold-hover:    #D9BA5E;
+    --color-danger-hover:  #F49A9A;
+    --color-disabled:      #5A544B;
+    --color-inverse:       #F1EBDF;
+    --color-on-inverse:    #1F1B17;
+    --color-overlay:       rgba(0, 0, 0, 0.6);
+    --color-topnav:        rgba(37, 33, 28, 0.92);
+
+    --color-gold-tint:     rgba(210, 178, 96, 0.14);
+    --color-gold-border:   rgba(210, 178, 96, 0.40);
+    --color-success-soft:  rgba(91, 199, 150, 0.14);
+    --color-success-border: rgba(91, 199, 150, 0.30);
+    --color-warn-soft:     rgba(231, 174, 85, 0.14);
+    --color-danger-soft:   rgba(240, 123, 123, 0.14);
+    --color-danger-border: rgba(240, 123, 123, 0.32);
+    --color-info-soft:     rgba(134, 180, 232, 0.14);
+    --color-neutral-soft:  rgba(179, 172, 159, 0.14);
+
+    --shadow-pop:   0 8px 24px rgba(0, 0, 0, 0.4), 0 2px 6px rgba(0, 0, 0, 0.3);
+    --shadow-modal: 0 20px 60px rgba(0, 0, 0, 0.55);
+  }
 }
 
-h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-serif);
-  letter-spacing: -0.02em;
-  font-weight: 700;
+/* ---------------------------------------------------------------------
+   Base (layered so Tailwind utilities still win)
+   --------------------------------------------------------------------- */
+@layer base {
+  html {
+    color-scheme: light dark;
+    -webkit-text-size-adjust: 100%;
+  }
+  html, body {
+    background: var(--color-cream);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    font-size: var(--text-body);
+    line-height: 1.5;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-serif);
+    letter-spacing: -0.015em;
+    font-weight: 700;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  h4, h5, h6 {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    letter-spacing: -0.005em;
+  }
+  ::selection {
+    background: var(--color-gold-tint);
+  }
 }
 
 /* iOS Safari niceties */
-html { -webkit-text-size-adjust: 100%; }
 button, a, label, input[type="checkbox"] {
   -webkit-tap-highlight-color: rgba(168, 134, 46, 0.2);
   touch-action: manipulation;
@@ -51,109 +186,123 @@ button, a, label, input[type="checkbox"] {
 
 /* --- Inputs --- */
 .fg-input {
-  font-family: var(--font-mono);
-  background: #fff;
+  font-family: var(--font-sans);
+  background: var(--color-surface);
   border: 1.5px solid var(--color-warm);
   color: var(--color-ink);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   padding: 12px 14px;
   width: 100%;
-  font-size: 14px;
+  font-size: 15px;
   outline: none;
   transition: border-color 0.18s, box-shadow 0.18s;
   min-height: 44px;
 }
-.fg-input:focus {
-  border-color: var(--color-slate);
-  box-shadow: 0 0 0 3px rgba(45, 60, 74, 0.08);
+.fg-input:hover:not(:focus):not(:disabled) {
+  border-color: var(--color-faint);
 }
-.fg-input::placeholder { color: var(--color-faint); }
+.fg-input:focus,
+.fg-input:focus-visible {
+  outline: none;
+  border-color: var(--color-focus-ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-focus-ring) 28%, transparent);
+}
+.fg-input[aria-invalid="true"] {
+  border-color: var(--color-red);
+}
+.fg-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.fg-input::placeholder { color: var(--color-muted); opacity: 0.8; }
 
 .fg-label {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.1em;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-muted);
   display: block;
   margin-bottom: 6px;
 }
 .fg-helptext {
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-family: var(--font-sans);
+  font-size: 12px;
   color: var(--color-muted);
   margin-top: 6px;
 }
 
-/* --- Buttons --- */
+/* --- Buttons (legacy classes; new code should use <Button>) --- */
 .fg-btn-primary {
-  font-family: var(--font-mono);
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: 0.01em;
   background: var(--color-slate);
-  color: #fff;
+  color: var(--color-on-slate);
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   padding: 14px 20px;
-  font-size: 13px;
+  font-size: 15px;
   width: 100%;
   cursor: pointer;
   transition: background 0.18s, transform 0.18s;
   min-height: 48px;
 }
-.fg-btn-primary:hover:not(:disabled) { background: #1E2C38; }
-.fg-btn-primary:disabled { background: #A3A8AC; cursor: not-allowed; }
+.fg-btn-primary:hover:not(:disabled) { background: var(--color-slate-hover); }
+.fg-btn-primary:disabled { background: var(--color-disabled); cursor: not-allowed; }
 
 .fg-btn-gold {
-  font-family: var(--font-mono);
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: 0.01em;
   background: var(--color-gold-soft);
   color: #1A2530;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   padding: 14px 24px;
-  font-size: 13px;
+  font-size: 15px;
   cursor: pointer;
   transition: background 0.18s, transform 0.18s, box-shadow 0.18s;
   min-height: 48px;
 }
 .fg-btn-gold:hover:not(:disabled) {
-  background: #B8942A;
+  background: var(--color-gold-hover);
   transform: translateY(-1px);
   box-shadow: 0 4px 16px rgba(200, 168, 75, 0.3);
 }
+.fg-btn-gold:disabled { opacity: 0.55; cursor: not-allowed; }
 
 .fg-btn-ghost {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-weight: 600;
   background: transparent;
   color: var(--color-slate);
   border: 1.5px solid var(--color-warm);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   padding: 13px 24px;
-  font-size: 13px;
+  font-size: 15px;
   cursor: pointer;
   transition: all 0.18s;
   min-height: 44px;
 }
-.fg-btn-ghost:hover {
+.fg-btn-ghost:hover:not(:disabled) {
   border-color: var(--color-slate);
   background: var(--color-slate);
-  color: #fff;
+  color: var(--color-on-slate);
 }
+.fg-btn-ghost:disabled { opacity: 0.55; cursor: not-allowed; }
 
 /* --- Cards --- */
 .fg-card {
   background: var(--color-surface);
   border: 1px solid var(--color-warm);
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   padding: 24px;
   transition: border-color 0.18s, transform 0.18s, box-shadow 0.18s;
 }
 .fg-card-hover:hover {
-  border-color: rgba(200, 168, 75, 0.5);
+  border-color: var(--color-gold-border);
   transform: translateY(-2px);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.06);
 }
@@ -168,14 +317,14 @@ button, a, label, input[type="checkbox"] {
 /* --- Status pills --- */
 .fg-pill {
   font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 600;
   padding: 3px 10px;
   border-radius: 20px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
 }
 .fg-pill::before {
   content: '';
@@ -183,19 +332,20 @@ button, a, label, input[type="checkbox"] {
   border-radius: 50%;
   background: currentColor;
 }
-.fg-pill-green { background: rgba(26, 158, 101, 0.13); color: var(--color-green); }
-.fg-pill-red   { background: rgba(204, 51, 51, 0.13);  color: var(--color-red); }
-.fg-pill-gold  { background: rgba(168, 134, 46, 0.13); color: var(--color-gold); }
-.fg-pill-blue  { background: rgba(43, 108, 176, 0.13); color: var(--color-blue); }
-.fg-pill-amber { background: rgba(181, 114, 10, 0.13); color: var(--color-amber); }
-.fg-pill-muted { background: rgba(107, 113, 145, 0.13); color: var(--color-muted); }
+.fg-pill-green { background: var(--color-success-soft); color: var(--color-green); }
+.fg-pill-red   { background: var(--color-danger-soft);  color: var(--color-red); }
+.fg-pill-gold  { background: var(--color-gold-tint);    color: var(--color-gold-text); }
+.fg-pill-blue  { background: var(--color-info-soft);    color: var(--color-blue); }
+.fg-pill-amber { background: var(--color-warn-soft);    color: var(--color-amber); }
+.fg-pill-muted { background: var(--color-neutral-soft); color: var(--color-muted); }
 
 /* --- Tab / chip pills --- */
 .fg-chip {
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-sans);
+  font-size: 13px;
   font-weight: 500;
   padding: 7px 14px;
+  min-height: 36px;
   border-radius: 999px;
   border: 1.5px solid var(--color-warm);
   background: transparent;
@@ -209,9 +359,9 @@ button, a, label, input[type="checkbox"] {
 }
 .fg-chip:hover { color: var(--color-ink); border-color: var(--color-faint); }
 .fg-chip-active {
-  background: rgba(168, 134, 46, 0.13);
-  color: var(--color-gold);
-  border-color: rgba(168, 134, 46, 0.4);
+  background: var(--color-gold-tint);
+  color: var(--color-gold-text);
+  border-color: var(--color-gold-border);
   font-weight: 700;
 }
 
@@ -236,33 +386,34 @@ button, a, label, input[type="checkbox"] {
 
 /* --- Section labels --- */
 .fg-section-label {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.12em;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-muted);
 }
 
 .fg-mono { font-family: var(--font-mono); }
+.fg-num  { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
 /* --- Form messages --- */
 .fg-msg-error {
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-sans);
+  font-size: 13px;
   color: var(--color-red);
-  background: rgba(204, 51, 51, 0.08);
-  border: 1px solid rgba(204, 51, 51, 0.2);
-  border-radius: 10px;
+  background: var(--color-danger-soft);
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-control);
   padding: 10px 14px;
 }
 .fg-msg-success {
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-sans);
+  font-size: 13px;
   color: var(--color-green);
-  background: rgba(26, 158, 101, 0.08);
-  border: 1px solid rgba(26, 158, 101, 0.2);
-  border-radius: 10px;
+  background: var(--color-success-soft);
+  border: 1px solid var(--color-success-border);
+  border-radius: var(--radius-control);
   padding: 10px 14px;
 }
 
@@ -279,7 +430,7 @@ button, a, label, input[type="checkbox"] {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: rgba(255, 255, 255, 0.92);
+  background: var(--color-topnav);
   backdrop-filter: saturate(180%) blur(10px);
   -webkit-backdrop-filter: saturate(180%) blur(10px);
   border-bottom: 1px solid var(--color-warm);
@@ -349,9 +500,12 @@ button, a, label, input[type="checkbox"] {
   align-items: center;
   gap: 6px;
   /* v44: bumped from 8px 12px to give nav items a >= 40px tap target. */
-  padding: 11px 14px;
-  font-family: var(--font-mono);
-  font-size: 13px;
+  padding: 10px 13px;
+  min-height: 44px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  cursor: pointer;
+  background: transparent;
   font-weight: 500;
   color: var(--color-muted);
   text-decoration: none;
@@ -361,20 +515,24 @@ button, a, label, input[type="checkbox"] {
   border: 1px solid transparent;
 }
 .fg-topnav-item:hover {
-  background: var(--color-card);
+  background: var(--color-hover);
   color: var(--color-ink);
 }
 .fg-topnav-item.is-active {
-  background: rgba(168, 134, 46, 0.1);
-  color: var(--color-gold);
-  border-color: rgba(168, 134, 46, 0.3);
+  background: var(--color-gold-tint);
+  color: var(--color-gold-text);
+  border-color: var(--color-gold-border);
   font-weight: 700;
 }
 
 .fg-topnav-badge {
-  background: var(--color-gold);
-  color: #fff;
-  font-size: 10px;
+  background: var(--color-red);
+  color: var(--color-on-accent);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 16px;
+  min-width: 18px;
+  text-align: center;
   font-weight: 700;
   padding: 1px 6px;
   border-radius: 999px;
@@ -389,16 +547,18 @@ button, a, label, input[type="checkbox"] {
   flex-shrink: 0;
 }
 .fg-topnav-name {
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-sans);
+  font-size: 13px;
   color: var(--color-muted);
 }
 @media (max-width: 768px) {
   .fg-topnav-name { display: none; }
 }
 .fg-topnav-logout {
-  font-family: var(--font-mono);
-  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-sans);
+  font-size: 13px;
   font-weight: 600;
   color: var(--color-muted);
   background: transparent;
@@ -412,7 +572,7 @@ button, a, label, input[type="checkbox"] {
   white-space: nowrap;
 }
 .fg-topnav-logout:hover {
-  background: var(--color-warm);
+  background: var(--color-hover);
   color: var(--color-ink);
 }
 
@@ -432,8 +592,21 @@ button, a, label, input[type="checkbox"] {
   flex-shrink: 0;
 }
 .fg-topnav-settings:hover {
-  background: var(--color-card);
+  background: var(--color-hover);
   color: var(--color-ink);
+}
+/* Inbox bell with unread count */
+.fg-topnav-bell { position: relative; }
+.fg-topnav-bell-badge {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  margin: 0;
+  padding: 0 5px;
+  min-width: 16px;
+  font-size: 10px;
+  line-height: 15px;
+  pointer-events: none;
 }
 
 /* =====================================================================
@@ -453,7 +626,7 @@ button, a, label, input[type="checkbox"] {
   background: var(--color-surface);
   border: 1px solid var(--color-warm);
   border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--shadow-pop);
   padding: 6px;
   z-index: 50;
   display: flex;
@@ -465,10 +638,10 @@ button, a, label, input[type="checkbox"] {
 }
 
 .fg-topnav-more-group-label {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-sans);
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-muted);
   padding: 8px 12px 4px 12px;
@@ -488,20 +661,20 @@ button, a, label, input[type="checkbox"] {
   border-radius: 8px;
   color: var(--color-ink);
   text-decoration: none;
-  font-family: var(--font-mono);
-  font-size: 13px;
+  font-family: var(--font-sans);
+  font-size: 14px;
   font-weight: 500;
-  min-height: 40px;
+  min-height: 44px;
   transition: background 0.12s, color 0.12s;
   white-space: nowrap;
 }
 .fg-topnav-more-item:hover,
 .fg-topnav-more-item:focus-visible {
-  background: var(--color-card);
+  background: var(--color-hover);
 }
 .fg-topnav-more-item.is-active {
-  background: rgba(168, 134, 46, 0.1);
-  color: var(--color-gold);
+  background: var(--color-gold-tint);
+  color: var(--color-gold-text);
   font-weight: 700;
 }
 
@@ -517,7 +690,7 @@ button, a, label, input[type="checkbox"] {
   transition: border-color 0.15s;
 }
 .fg-room-card:has(.fg-room-header[aria-expanded="true"]) {
-  border-color: rgba(168, 134, 46, 0.35);
+  border-color: var(--color-gold-border);
 }
 
 .fg-room-header {
@@ -535,10 +708,10 @@ button, a, label, input[type="checkbox"] {
   transition: background 0.15s;
 }
 .fg-room-header:hover {
-  background: var(--color-card);
+  background: var(--color-hover);
 }
 .fg-room-header:active {
-  background: rgba(168, 134, 46, 0.08);
+  background: var(--color-gold-tint);
 }
 
 .fg-room-chevron {
@@ -581,11 +754,11 @@ button, a, label, input[type="checkbox"] {
   letter-spacing: 0.02em;
 }
 .fg-room-badge-due {
-  background: rgba(204, 51, 51, 0.13);
+  background: var(--color-danger-soft);
   color: var(--color-red);
 }
 .fg-room-badge-done {
-  background: rgba(26, 158, 101, 0.13);
+  background: var(--color-success-soft);
   color: var(--color-green);
 }
 
@@ -619,7 +792,7 @@ button, a, label, input[type="checkbox"] {
   padding: 0;
   font-family: inherit;
 }
-.fg-taprow-check:active { background: rgba(168, 134, 46, 0.15); }
+.fg-taprow-check:active { background: var(--color-gold-tint); }
 .fg-taprow-check-circle {
   width: 24px;
   height: 24px;
@@ -629,7 +802,7 @@ button, a, label, input[type="checkbox"] {
   align-items: center;
   justify-content: center;
   transition: all 0.2s;
-  color: #fff;
+  color: var(--color-on-accent);
 }
 .fg-taprow-body {
   flex: 1 1 auto;
@@ -654,7 +827,7 @@ button, a, label, input[type="checkbox"] {
 }
 .fg-taprow-kind-pill {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 999px;
@@ -662,11 +835,11 @@ button, a, label, input[type="checkbox"] {
   white-space: nowrap;
 }
 .fg-taprow-kind-turnover {
-  background: rgba(168, 134, 46, 0.15);
-  color: var(--color-gold);
+  background: var(--color-gold-tint);
+  color: var(--color-gold-text);
 }
 .fg-taprow-kind-occupied {
-  background: rgba(46, 110, 168, 0.15);
+  background: var(--color-info-soft);
   color: var(--color-blue);
 }
 .fg-taprow-meta {
@@ -698,7 +871,7 @@ button, a, label, input[type="checkbox"] {
 /* --- Completed sub-section inside a room --- */
 .fg-completed-section {
   border-top: 1px dashed var(--color-warm);
-  background: rgba(26, 158, 101, 0.04);
+  background: color-mix(in srgb, var(--color-green) 5%, transparent);
 }
 .fg-completed-header {
   display: flex;
@@ -718,13 +891,13 @@ button, a, label, input[type="checkbox"] {
   letter-spacing: 0.02em;
 }
 .fg-completed-header:hover {
-  background: rgba(26, 158, 101, 0.07);
+  background: var(--color-success-soft);
 }
 .fg-completed-count {
   margin-left: auto;
   background: var(--color-green);
-  color: #fff;
-  font-size: 10px;
+  color: var(--color-on-accent);
+  font-size: 11px;
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 999px;
@@ -736,7 +909,7 @@ button, a, label, input[type="checkbox"] {
   padding: 8px 12px;
   font-family: var(--font-mono);
   font-size: 12px;
-  background: rgba(26, 158, 101, 0.06);
+  background: var(--color-success-soft);
   border-radius: 8px;
 }
 .fg-completed-check {
@@ -753,7 +926,7 @@ button, a, label, input[type="checkbox"] {
 }
 .fg-completed-time {
   color: var(--color-muted);
-  font-size: 10px;
+  font-size: 11px;
   flex-shrink: 0;
 }
 
@@ -762,12 +935,12 @@ button, a, label, input[type="checkbox"] {
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  bottom: calc(env(safe-area-inset-bottom, 0) + 16px);
-  z-index: 50;
-  background: var(--color-ink);
-  color: #fff;
-  font-family: var(--font-mono);
-  font-size: 13px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 16px + var(--fg-bottomnav-h, 0px));
+  z-index: 120;
+  background: var(--color-inverse);
+  color: var(--color-on-inverse);
+  font-family: var(--font-sans);
+  font-size: 14px;
   padding: 12px 16px;
   border-radius: 12px;
   display: flex;
@@ -779,18 +952,19 @@ button, a, label, input[type="checkbox"] {
 }
 .fg-toast-undo {
   background: transparent;
-  border: 1.5px solid rgba(255,255,255,0.4);
-  color: #fff;
-  font-family: var(--font-mono);
+  border: 1.5px solid color-mix(in srgb, var(--color-on-inverse) 40%, transparent);
+  color: var(--color-on-inverse);
+  font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
+  min-height: 36px;
   text-transform: uppercase;
   padding: 6px 12px;
   border-radius: 8px;
   cursor: pointer;
 }
-.fg-toast-undo:hover { background: rgba(255,255,255,0.15); }
+.fg-toast-undo:hover { background: color-mix(in srgb, var(--color-on-inverse) 15%, transparent); }
 @keyframes fg-toast-in {
   from { opacity: 0; transform: translate(-50%, 12px); }
   to   { opacity: 1; transform: translate(-50%, 0); }
@@ -801,7 +975,7 @@ button, a, label, input[type="checkbox"] {
   background: linear-gradient(
     90deg,
     var(--color-warm) 0%,
-    rgba(226, 223, 216, 0.5) 50%,
+    color-mix(in srgb, var(--color-warm) 45%, transparent) 50%,
     var(--color-warm) 100%
   );
   background-size: 200% 100%;
@@ -864,13 +1038,13 @@ button, a, label, input[type="checkbox"] {
   border-color: var(--color-warm);
 }
 .fg-bed-slot.is-hovered {
-  background: rgba(168, 134, 46, 0.12);
+  background: var(--color-gold-tint);
   border-color: var(--color-gold);
   border-style: solid;
 }
 .fg-bed-slot.is-blocked {
-  background: rgba(204, 51, 51, 0.05);
-  border-color: rgba(204, 51, 51, 0.2);
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger-border);
   border-style: solid;
   opacity: 0.75;
   cursor: not-allowed;
@@ -881,10 +1055,10 @@ button, a, label, input[type="checkbox"] {
 }
 .fg-bed-blocked-tag {
   margin-left: auto;
-  background: rgba(204, 51, 51, 0.13);
+  background: var(--color-danger-soft);
   color: var(--color-red);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 999px;
@@ -897,7 +1071,7 @@ button, a, label, input[type="checkbox"] {
 }
 .fg-bed-label {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-muted);
@@ -906,11 +1080,11 @@ button, a, label, input[type="checkbox"] {
   gap: 8px;
 }
 .fg-bed-type {
-  background: rgba(107, 113, 145, 0.12);
+  background: var(--color-neutral-soft);
   color: var(--color-muted);
   padding: 1px 6px;
   border-radius: 4px;
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .fg-pill-stack {
@@ -924,8 +1098,8 @@ button, a, label, input[type="checkbox"] {
 .fg-bed-empty {
   font-family: var(--font-mono);
   font-size: 11px;
-  color: var(--color-faint);
-  letter-spacing: 0.04em;
+  color: var(--color-muted);
+  letter-spacing: 0.02em;
 }
 
 /* The actual draggable pill */
@@ -938,9 +1112,9 @@ button, a, label, input[type="checkbox"] {
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 600;
-  background: rgba(43, 108, 176, 0.13);
+  background: var(--color-info-soft);
   color: var(--color-blue);
-  border: 1.5px solid rgba(43, 108, 176, 0.3);
+  border: 1.5px solid color-mix(in srgb, var(--color-blue) 30%, transparent);
   padding: 6px 12px;
   border-radius: 999px;
   cursor: grab;
@@ -964,7 +1138,7 @@ button, a, label, input[type="checkbox"] {
   height: 18px;
   border-radius: 50%;
   background: var(--color-red);
-  color: #fff;
+  color: var(--color-on-accent);
   font-size: 11px;
   font-weight: 700;
   border: 2px solid var(--color-surface);
@@ -975,7 +1149,7 @@ button, a, label, input[type="checkbox"] {
   line-height: 1;
   padding: 0;
 }
-.fg-pill-remove:hover { background: #aa2222; }
+.fg-pill-remove:hover { background: var(--color-danger-hover); }
 
 /* Floating ghost while dragging */
 .fg-pill-ghost {
@@ -987,7 +1161,7 @@ button, a, label, input[type="checkbox"] {
   font-size: 12px;
   font-weight: 700;
   background: var(--color-blue);
-  color: #fff;
+  color: var(--color-on-accent);
   padding: 8px 14px;
   border-radius: 999px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
@@ -1002,7 +1176,7 @@ button, a, label, input[type="checkbox"] {
 }
 .fg-prearrival-header {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1023,7 +1197,7 @@ button, a, label, input[type="checkbox"] {
   -webkit-tap-highlight-color: rgba(168, 134, 46, 0.15);
   border-radius: 6px;
 }
-.fg-prearrival-item:hover { background: rgba(168, 134, 46, 0.06); }
+.fg-prearrival-item:hover { background: var(--color-gold-tint); }
 .fg-prearrival-box {
   width: 18px;
   height: 18px;
@@ -1034,9 +1208,9 @@ button, a, label, input[type="checkbox"] {
   justify-content: center;
   font-size: 12px;
   font-weight: 700;
-  color: #fff;
+  color: var(--color-on-accent);
   flex-shrink: 0;
-  background: #fff;
+  background: var(--color-surface);
 }
 .fg-prearrival-name {
   font-family: var(--font-mono);
@@ -1076,10 +1250,10 @@ button, a, label, input[type="checkbox"] {
   letter-spacing: -0.01em;
 }
 .fg-linen-size {
-  background: rgba(107, 113, 145, 0.12);
+  background: var(--color-neutral-soft);
   color: var(--color-muted);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -1113,7 +1287,7 @@ button, a, label, input[type="checkbox"] {
 }
 .fg-counter-label {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -1138,7 +1312,7 @@ button, a, label, input[type="checkbox"] {
   padding: 0;
 }
 .fg-counter-btn:hover:not(:disabled) {
-  background: var(--color-warm);
+  background: var(--color-hover);
 }
 .fg-counter-btn:disabled {
   opacity: 0.3;
@@ -1159,7 +1333,7 @@ button, a, label, input[type="checkbox"] {
 .fg-booking-bar {
   position: absolute;
   background: var(--color-green);
-  color: #fff;
+  color: var(--color-on-accent);
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 600;
@@ -1200,8 +1374,8 @@ button, a, label, input[type="checkbox"] {
   position: absolute;
   bottom: calc(100% + 4px);
   left: 0;
-  background: var(--color-ink);
-  color: white;
+  background: var(--color-inverse);
+  color: var(--color-on-inverse);
   padding: 6px 10px;
   border-radius: 6px;
   white-space: nowrap;
@@ -1220,7 +1394,7 @@ button, a, label, input[type="checkbox"] {
 }
 .fg-booking-bar-pop-meta {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   opacity: 0.75;
   margin-top: 2px;
 }
@@ -1240,7 +1414,7 @@ button, a, label, input[type="checkbox"] {
   z-index: 100;
   transform: translate(-50%, -50%);
   background: var(--color-green);
-  color: #fff;
+  color: var(--color-on-accent);
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
@@ -1265,11 +1439,11 @@ button, a, label, input[type="checkbox"] {
 }
 .fg-floor-heading {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--color-gold);
+  color: var(--color-gold-text);
   margin: 0 0 8px 4px;
   padding-bottom: 6px;
   border-bottom: 1px solid var(--color-warm);
@@ -1300,8 +1474,8 @@ button, a, label, input[type="checkbox"] {
   transition: background 0.15s, color 0.15s;
 }
 .fg-room-handle:hover {
-  background: rgba(168, 134, 46, 0.1);
-  color: var(--color-gold);
+  background: var(--color-gold-tint);
+  color: var(--color-gold-text);
 }
 .fg-room-handle:active {
   cursor: grabbing;
@@ -1352,7 +1526,7 @@ button, a, label, input[type="checkbox"] {
 }
 .fg-radio-row[data-checked="1"] {
   border-color: var(--color-gold);
-  background: rgba(168, 134, 46, 0.08);
+  background: var(--color-gold-tint);
 }
 .fg-radio-row input[type="radio"] {
   width: 18px;
@@ -1440,7 +1614,7 @@ button, a, label, input[type="checkbox"] {
 .fg-panel-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(31, 35, 36, 0.4);
+  background: var(--color-overlay);
   z-index: 90;
   animation: fg-fade-in 0.15s ease-out;
 }
@@ -1460,6 +1634,7 @@ button, a, label, input[type="checkbox"] {
   display: flex;
   flex-direction: column;
   box-shadow: -10px 0 40px rgba(0, 0, 0, 0.18);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   animation: fg-panel-slide-in 0.2s ease-out;
 }
 @keyframes fg-panel-slide-in {
@@ -1477,8 +1652,8 @@ button, a, label, input[type="checkbox"] {
 .fg-panel-close {
   font-size: 24px;
   line-height: 1;
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
   border-radius: 8px;
   border: 1px solid var(--color-warm);
   background: var(--color-cream);
@@ -1519,17 +1694,17 @@ button, a, label, input[type="checkbox"] {
 }
 .fg-panel-bed.is-dropzone {
   border-style: dashed;
-  background: rgba(168, 134, 46, 0.04);
+  background: color-mix(in srgb, var(--color-gold) 5%, transparent);
 }
 .fg-panel-bed.is-hovered {
   border-color: var(--color-gold);
   border-style: solid;
-  background: rgba(168, 134, 46, 0.12);
+  background: var(--color-gold-tint);
 }
 .fg-panel-bed.is-blocked {
-  border-color: rgba(204, 51, 51, 0.2);
+  border-color: var(--color-danger-border);
   border-style: solid;
-  background: rgba(204, 51, 51, 0.05);
+  background: var(--color-danger-soft);
   opacity: 0.75;
 }
 .fg-panel-bed-label {
@@ -1546,15 +1721,15 @@ button, a, label, input[type="checkbox"] {
   color: var(--color-muted);
   padding: 1px 6px;
   border-radius: 999px;
-  font-size: 9px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 .fg-panel-bed-blocked {
   margin-left: auto;
-  background: rgba(204, 51, 51, 0.13);
+  background: var(--color-danger-soft);
   color: var(--color-red);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 999px;
@@ -1574,7 +1749,7 @@ button, a, label, input[type="checkbox"] {
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--color-muted);
-  opacity: 0.6;
+  opacity: 0.85;
 }
 
 /* Guest pill inside the panel */
@@ -1582,9 +1757,9 @@ button, a, label, input[type="checkbox"] {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: rgba(46, 110, 168, 0.13);
+  background: var(--color-info-soft);
   color: var(--color-blue);
-  border: 1px solid rgba(46, 110, 168, 0.3);
+  border: 1px solid color-mix(in srgb, var(--color-blue) 30%, transparent);
   border-radius: 999px;
   padding: 4px 4px 4px 10px;
   font-family: var(--font-mono);
@@ -1604,8 +1779,8 @@ button, a, label, input[type="checkbox"] {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: rgba(204, 51, 51, 0.85);
-  color: #fff;
+  background: var(--color-red);
+  color: var(--color-on-accent);
   border: none;
   font-size: 14px;
   line-height: 1;
@@ -1618,7 +1793,7 @@ button, a, label, input[type="checkbox"] {
 .fg-panel-pill-ghost {
   position: fixed;
   background: var(--color-blue);
-  color: #fff;
+  color: var(--color-on-accent);
   padding: 4px 10px;
   border-radius: 999px;
   font-family: var(--font-mono);
@@ -1733,7 +1908,7 @@ button, a, label, input[type="checkbox"] {
   background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
   color: #fff;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   padding: 12px 6px 4px;
   pointer-events: none;
   overflow: hidden;
@@ -1821,7 +1996,7 @@ button, a, label, input[type="checkbox"] {
   max-height: calc(100vh - 32px);
   background: var(--color-cream);
   border-radius: 12px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-modal);
   z-index: 110;
   display: flex;
   flex-direction: column;
@@ -1859,10 +2034,10 @@ button, a, label, input[type="checkbox"] {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: rgba(181, 114, 10, 0.15);
+  background: var(--color-warn-soft);
   color: var(--color-amber);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 999px;
@@ -1877,10 +2052,10 @@ button, a, label, input[type="checkbox"] {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: rgba(168, 134, 46, 0.18);
-  color: var(--color-gold);
+  background: var(--color-gold-tint);
+  color: var(--color-gold-text);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 999px;
@@ -1888,8 +2063,8 @@ button, a, label, input[type="checkbox"] {
 }
 
 .fg-prearrival-section {
-  background: rgba(168, 134, 46, 0.06);
-  border-bottom: 1px solid rgba(168, 134, 46, 0.2);
+  background: color-mix(in srgb, var(--color-gold) 7%, transparent);
+  border-bottom: 1px solid var(--color-gold-border);
   padding: 12px 14px;
 }
 .fg-prearrival-header {
@@ -1922,7 +2097,7 @@ button, a, label, input[type="checkbox"] {
   color: var(--color-ink);
 }
 .fg-prearrival-row:hover {
-  background: rgba(168, 134, 46, 0.08);
+  background: var(--color-gold-tint);
 }
 .fg-prearrival-row input[type='checkbox'] {
   width: 18px;
@@ -1964,4 +2139,649 @@ button, a, label, input[type="checkbox"] {
 .fg-acc-large .fg-panel-check input[type='checkbox'] {
   width: 22px;
   height: 22px;
+}
+
+/* =====================================================================
+   v60 — Design foundation (Stream C)
+   Components in components/ui/* and the mobile bottom nav.
+   ===================================================================== */
+
+/* --- App shell: mobile bottom nav replaces the scrolling top row --- */
+.fg-app-shell {
+  background: var(--color-cream);
+}
+.fg-main-inner {
+  padding-bottom: max(24px, env(safe-area-inset-bottom, 0px));
+}
+@media (max-width: 767px) {
+  /* On :root so the toast region (rendered outside the shell) sees it too. */
+  :root:has(.fg-app-shell.has-bottomnav),
+  .fg-app-shell.has-bottomnav {
+    --fg-bottomnav-h: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+  .fg-app-shell.has-bottomnav .fg-main-inner {
+    padding-bottom: calc(var(--fg-bottomnav-h) + 24px);
+  }
+  .fg-app-shell.has-bottomnav .fg-topnav-items,
+  .fg-app-shell.has-bottomnav .fg-topnav-more {
+    display: none;
+  }
+  .fg-app-shell.has-bottomnav .fg-topnav-logo { flex: 1 1 auto; }
+  .fg-app-shell.has-bottomnav .fg-topnav-logo-text { display: inline; font-size: 17px; }
+  .fg-app-shell.has-bottomnav .fg-topnav-logout { display: none; }
+}
+
+.fg-nav-icon {
+  flex-shrink: 0;
+}
+
+.fg-bottomnav {
+  display: none;
+}
+@media (max-width: 767px) {
+  .fg-bottomnav {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    background: var(--color-topnav);
+    backdrop-filter: saturate(180%) blur(12px);
+    -webkit-backdrop-filter: saturate(180%) blur(12px);
+    border-top: 1px solid var(--color-warm);
+    padding: 4px 4px env(safe-area-inset-bottom, 0px);
+  }
+}
+.fg-bottomnav-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 58px;
+  padding: 6px 2px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--color-muted);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.1;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.15s, background 0.15s;
+}
+.fg-bottomnav-item:active { background: var(--color-pressed); }
+.fg-bottomnav-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 30px;
+  border-radius: 999px;
+  transition: background 0.15s;
+}
+.fg-bottomnav-item.is-active {
+  color: var(--color-gold-text);
+  font-weight: 700;
+}
+.fg-bottomnav-item.is-active .fg-bottomnav-pill {
+  background: var(--color-gold-tint);
+}
+.fg-bottomnav-badge {
+  position: absolute;
+  top: 4px;
+  left: calc(50% + 8px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--color-red);
+  color: var(--color-on-accent);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--color-surface);
+}
+.fg-bottomnav-dot {
+  position: absolute;
+  top: 8px;
+  left: calc(50% + 10px);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--color-red);
+  box-shadow: 0 0 0 2px var(--color-surface);
+}
+
+/* "More" sheet contents */
+.fg-sheet-nav {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.fg-sheet-nav-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 80px;
+  padding: 10px 6px;
+  border-radius: 14px;
+  border: 1px solid var(--color-warm);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: center;
+  text-decoration: none;
+}
+.fg-sheet-nav-item:active { background: var(--color-pressed); }
+.fg-sheet-nav-item.is-active {
+  border-color: var(--color-gold-border);
+  background: var(--color-gold-tint);
+  color: var(--color-gold-text);
+  font-weight: 700;
+}
+.fg-sheet-nav-item .fg-bottomnav-badge { top: 6px; left: auto; right: 8px; }
+.fg-sheet-group-label {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+  margin: 18px 2px 8px;
+}
+section:first-child > .fg-sheet-group-label { margin-top: 0; }
+
+/* --- Button component --- */
+.fg-button {
+  --_bg: var(--color-slate);
+  --_fg: var(--color-on-slate);
+  --_bd: transparent;
+  --_bg-hover: var(--color-slate-hover);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+  background: var(--_bg);
+  color: var(--_fg);
+  border: 1.5px solid var(--_bd);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.1s, box-shadow 0.15s;
+}
+.fg-button:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--_bg-hover); }
+.fg-button:active:not(:disabled):not([aria-disabled="true"]) { transform: translateY(1px); }
+.fg-button:disabled,
+.fg-button[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+.fg-button[aria-busy="true"] { cursor: progress; opacity: 0.9; }
+.fg-button--sm { min-height: 36px; padding: 6px 12px; font-size: 13px; border-radius: 8px; }
+.fg-button--md { min-height: 44px; padding: 10px 18px; font-size: 15px; }
+.fg-button--lg { min-height: 52px; padding: 14px 24px; font-size: 16px; }
+.fg-button--icon.fg-button--sm { padding: 0; width: 36px; }
+.fg-button--icon.fg-button--md { padding: 0; width: 44px; }
+.fg-button--icon.fg-button--lg { padding: 0; width: 52px; }
+.fg-button--block { display: flex; width: 100%; }
+.fg-button--gold {
+  --_bg: var(--color-gold-soft);
+  --_fg: #1A2530;
+  --_bg-hover: var(--color-gold-hover);
+}
+.fg-button--ghost {
+  --_bg: transparent;
+  --_fg: var(--color-ink);
+  --_bd: var(--color-warm);
+  --_bg-hover: var(--color-hover);
+}
+.fg-button--ghost:hover:not(:disabled) { border-color: var(--color-faint); }
+.fg-button--subtle {
+  --_bg: transparent;
+  --_fg: var(--color-muted);
+  --_bg-hover: var(--color-hover);
+}
+.fg-button--subtle:hover:not(:disabled) { color: var(--color-ink); }
+.fg-button--danger {
+  --_bg: var(--color-red);
+  --_fg: var(--color-on-accent);
+  --_bg-hover: var(--color-danger-hover);
+}
+.fg-button-label { display: inline-flex; align-items: center; gap: 8px; }
+.fg-button[aria-busy="true"] .fg-button-label { visibility: hidden; }
+.fg-button-spinner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fg-spinner {
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: fg-spin 0.7s linear infinite;
+}
+@keyframes fg-spin { to { transform: rotate(360deg); } }
+
+/* --- Dialog / Sheet (native <dialog>) --- */
+html:has(dialog.fg-dialog[open]) { overflow: hidden; }
+.fg-dialog {
+  padding: 0;
+  margin: auto;
+  border: none;
+  background: transparent;
+  color: var(--color-ink);
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow: visible;
+}
+.fg-dialog::backdrop {
+  background: var(--color-overlay);
+  animation: fg-fade-in 0.15s ease-out;
+}
+.fg-dialog-panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: calc(100dvh - 32px);
+  background: var(--color-surface);
+  border: 1px solid var(--color-warm);
+  border-radius: 18px;
+  box-shadow: var(--shadow-modal);
+  overflow: hidden;
+}
+.fg-dialog--sm { width: 400px; }
+.fg-dialog--md { width: 520px; }
+.fg-dialog--lg { width: 720px; }
+.fg-dialog[open] .fg-dialog-panel { animation: fg-dialog-in 0.18s ease-out; }
+@keyframes fg-dialog-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to   { opacity: 1; transform: none; }
+}
+.fg-dialog-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px 20px 12px;
+}
+.fg-dialog-titles { flex: 1 1 auto; min-width: 0; }
+.fg-dialog-title {
+  font-family: var(--font-serif);
+  font-size: var(--text-title);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--color-ink);
+  margin: 0;
+}
+.fg-dialog-description {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--color-muted);
+}
+.fg-dialog-close {
+  flex-shrink: 0;
+  margin: -6px -8px 0 0;
+}
+.fg-dialog-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 4px 20px 20px;
+  overscroll-behavior: contain;
+}
+.fg-dialog-footer {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  gap: 8px;
+  justify-content: flex-end;
+  padding: 12px 20px;
+  border-top: 1px solid var(--color-warm);
+  background: var(--color-card);
+}
+.fg-dialog-grabber { display: none; }
+
+/* Bottom-sheet presentation: always for Sheet, mobile-only for Dialog */
+.fg-dialog--sheet {
+  margin: auto 0 0 0;
+  width: 100vw;
+  max-width: 100vw;
+}
+.fg-dialog--sheet .fg-dialog-panel {
+  border-radius: 20px 20px 0 0;
+  border-bottom: none;
+  max-height: calc(100dvh - 48px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.fg-dialog--sheet[open] .fg-dialog-panel { animation: fg-sheet-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.fg-dialog--sheet .fg-dialog-grabber {
+  display: block;
+  width: 40px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--color-warm);
+  margin: 8px auto 0;
+}
+@keyframes fg-sheet-in {
+  from { transform: translateY(100%); }
+  to   { transform: none; }
+}
+@media (min-width: 768px) {
+  .fg-dialog--sheet.fg-dialog--sheet-adaptive {
+    margin: auto;
+    width: auto;
+    max-width: calc(100vw - 32px);
+  }
+  .fg-dialog--sheet.fg-dialog--sheet-adaptive .fg-dialog-panel {
+    border-radius: 18px;
+    border-bottom: 1px solid var(--color-warm);
+    padding-bottom: 0;
+  }
+  .fg-dialog--sheet.fg-dialog--sheet-adaptive .fg-dialog-grabber { display: none; }
+  .fg-dialog--sheet.fg-dialog--sheet-adaptive[open] .fg-dialog-panel { animation: fg-dialog-in 0.18s ease-out; }
+}
+@media (max-width: 767px) {
+  .fg-dialog.fg-dialog--mobile-sheet {
+    margin: auto 0 0 0;
+    width: 100vw;
+    max-width: 100vw;
+  }
+  .fg-dialog--mobile-sheet .fg-dialog-panel {
+    border-radius: 20px 20px 0 0;
+    border-bottom: none;
+    max-height: calc(100dvh - 48px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .fg-dialog--mobile-sheet[open] .fg-dialog-panel { animation: fg-sheet-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .fg-dialog--mobile-sheet .fg-dialog-grabber {
+    display: block;
+    width: 40px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--color-warm);
+    margin: 8px auto 0;
+  }
+  .fg-dialog-footer .fg-button { flex: 1 1 auto; }
+}
+
+/* --- Toast stack (ToastProvider) --- */
+.fg-toast-region {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 16px + var(--fg-bottomnav-h, 0px));
+  z-index: 120;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  pointer-events: none;
+}
+.fg-toast-region .fg-toast {
+  position: static;
+  transform: none;
+  pointer-events: auto;
+  width: max-content;
+  max-width: min(480px, calc(100vw - 32px));
+  animation: fg-toast-rise 0.22s ease-out;
+}
+.fg-toast-icon { flex-shrink: 0; }
+/* Toasts use the inverse surface, so icons take the opposite scheme's hue. */
+.fg-toast--success .fg-toast-icon { color: #5BC796; }
+.fg-toast--error .fg-toast-icon { color: #F07B7B; }
+.fg-toast--info .fg-toast-icon { color: #D2B260; }
+@media (prefers-color-scheme: dark) {
+  .fg-toast--success .fg-toast-icon { color: #177A50; }
+  .fg-toast--error .fg-toast-icon { color: #C42F2F; }
+  .fg-toast--info .fg-toast-icon { color: #86691F; }
+}
+.fg-toast-message { flex: 1 1 auto; min-width: 0; line-height: 1.35; }
+.fg-toast-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: -6px -8px -6px 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.7;
+  cursor: pointer;
+}
+.fg-toast-close:hover { opacity: 1; }
+@keyframes fg-toast-rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* --- PageHeader --- */
+.fg-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin-bottom: 24px;
+}
+.fg-page-header-text { flex: 1 1 240px; min-width: 0; }
+.fg-page-header-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 8px -4px;
+  padding: 6px 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-muted);
+  text-decoration: none;
+  border-radius: 6px;
+}
+.fg-page-header-back:hover { color: var(--color-ink); }
+.fg-eyebrow {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-gold-text);
+  margin-bottom: 6px;
+}
+.fg-page-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.75rem, 1.45rem + 1.3vw, 2.375rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+  margin: 0;
+}
+.fg-page-description {
+  margin-top: 8px;
+  max-width: 60ch;
+  font-size: 15px;
+  color: var(--color-muted);
+}
+.fg-page-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+/* --- EmptyState --- */
+.fg-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 40px 24px;
+  border: 1.5px dashed var(--color-warm);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+}
+.fg-empty--plain { border: none; background: transparent; }
+.fg-empty--compact { padding: 24px 16px; }
+.fg-empty-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  background: var(--color-gold-tint);
+  color: var(--color-gold-text);
+}
+.fg-empty--danger .fg-empty-icon { background: var(--color-danger-soft); color: var(--color-red); }
+.fg-empty-title {
+  font-family: var(--font-serif);
+  font-size: var(--text-title);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--color-ink);
+  margin: 0;
+}
+.fg-empty-body {
+  max-width: 42ch;
+  font-size: 15px;
+  color: var(--color-muted);
+}
+.fg-empty-action {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+/* Standalone pages (error / not-found / offline) */
+.fg-standalone {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: max(24px, env(safe-area-inset-top, 0px)) 20px max(24px, env(safe-area-inset-bottom, 0px));
+}
+.fg-standalone-card {
+  width: 100%;
+  max-width: 440px;
+}
+.fg-standalone-card .fg-empty {
+  background: var(--color-surface);
+  border: 1px solid var(--color-warm);
+  box-shadow: 0 4px 32px rgba(45, 60, 74, 0.08);
+  padding: 36px 24px 28px;
+}
+.fg-digest {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-muted);
+}
+
+/* Logo sits on a soft light tile in dark mode so the watercolour reads */
+@media (prefers-color-scheme: dark) {
+  .fg-logo-tile {
+    background: #F4F3EF;
+    border-radius: 24px;
+    padding: 14px 18px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  }
+  /* Any watercolour logo not already on a tile (e.g. the login page
+     logo, the top-nav mark) gets the same light backing. */
+  img[src*="logo-foxgrove"]:not(.fg-logo-tile img) {
+    background: #F4F3EF;
+    border-radius: 14px;
+    padding: 10px 12px;
+    box-sizing: content-box;
+  }
+  .fg-topnav-logo-img[src*="logo-foxgrove"] {
+    border-radius: 8px;
+    padding: 2px 4px;
+  }
+}
+
+/* Skip link: visible only when focused */
+.fg-skip-link:focus {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 10px 14px;
+  clip: auto;
+  z-index: 200;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  border-radius: 8px;
+  box-shadow: var(--shadow-pop);
+}
+main:focus { outline: none; }
+
+/* --- Visually hidden helper --- */
+.fg-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* =====================================================================
+   Focus — one consistent, visible ring for keyboard users.
+   ===================================================================== */
+:where(a, button, input, select, textarea, summary, [role="button"], [role="menuitem"], [role="tab"], [tabindex]):focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+.fg-input:focus-visible { outline: none; }
+.fg-dialog:focus-visible { outline: none; }
+
+/* =====================================================================
+   Reduced motion — no shimmer, lift or slide.
+   ===================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .fg-skeleton { animation: none !important; background: var(--color-warm); }
+  .fg-spinner { animation: fg-spin 1.6s linear infinite !important; }
+  .fg-card-hover:hover,
+  .fg-btn-gold:hover:not(:disabled),
+  .fg-button:active:not(:disabled) { transform: none !important; }
 }

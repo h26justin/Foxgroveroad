@@ -1,4 +1,5 @@
 import { cache } from 'react'
+import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 
 /**
@@ -67,6 +68,45 @@ export async function requireAdmin() {
   if (profile.role !== 'admin') {
     const { redirect } = await import('next/navigation')
     redirect('/housekeeping')
+  }
+  return profile
+}
+
+export type Role = 'admin' | 'cleaner' | 'family' | 'pending'
+export type Profile = NonNullable<Awaited<ReturnType<typeof getCurrentProfile>>>
+
+/** Every role that has been approved by an admin (i.e. not 'pending'). */
+export const APPROVED_ROLES = ['admin', 'cleaner', 'family'] as const satisfies readonly Role[]
+/** Housekeeping staff + admins. */
+export const STAFF_ROLES = ['admin', 'cleaner'] as const satisfies readonly Role[]
+
+export class ForbiddenError extends Error {
+  readonly status = 403
+  constructor(message = 'Forbidden') {
+    super(message)
+    this.name = 'ForbiddenError'
+  }
+}
+
+/**
+ * Gate for server actions / route handlers / pages.
+ *  - not signed in (or soft-deleted)  → redirect('/login')
+ *  - role 'pending'                   → redirect('/awaiting-approval')
+ *  - role not in `roles`              → throws ForbiddenError
+ * Returns the profile on success.
+ *
+ * Call it as the FIRST line of every exported server action, before any
+ * read or write — service-role clients bypass RLS, and even RLS-backed
+ * writes should fail fast with a clear error.
+ */
+export async function requireRole(roles: readonly Role[]): Promise<Profile> {
+  const profile = await getCurrentProfile()
+  if (!profile) redirect('/login')
+  if (profile.role === 'pending' && !roles.includes('pending')) {
+    redirect('/awaiting-approval')
+  }
+  if (!roles.includes(profile.role as Role)) {
+    throw new ForbiddenError()
   }
   return profile
 }

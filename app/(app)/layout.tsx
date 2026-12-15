@@ -4,8 +4,12 @@ import { createClient } from '@/lib/supabase/server'
 import { getFeatureFlags } from '@/lib/feature-flags'
 import { getActiveAnnouncementFor } from '@/lib/announcements'
 import { getUserPrefs } from '@/lib/user-prefs'
+import { getUnreadNotificationCount } from '@/lib/notifications'
 import AnnouncementBanner from './AnnouncementBanner'
 import TopNav from './TopNav'
+import BottomNav from './BottomNav'
+import ServiceWorkerRegister from './ServiceWorkerRegister'
+import { UIProviders } from '@/components/ui/UIProviders'
 
 export default async function AuthedLayout({
   children,
@@ -54,49 +58,53 @@ export default async function AuthedLayout({
   }
 
   // Feature flags + active announcement + per-user prefs in parallel
-  const [featureFlags, announcement, userPrefs] = await Promise.all([
+  const [featureFlags, announcement, userPrefs, unreadCount] = await Promise.all([
     getFeatureFlags(),
     getActiveAnnouncementFor(profile.id),
     getUserPrefs(profile.id),
+    getUnreadNotificationCount(profile.id),
   ])
 
   // Larger-text mode: applied as a class on the shell so any styles
   // that opt in via .fg-acc-large can scale.
   const accClass =
-    (profile as any).accessibility_mode === 'large' ? ' fg-acc-large' : ''
+    (profile as { accessibility_mode?: string | null }).accessibility_mode === 'large'
+      ? ' fg-acc-large'
+      : ''
+
+  const navProps = {
+    profile,
+    pendingCount,
+    openIssueCount,
+    unreadCount,
+    featureFlags,
+    userPrefs,
+  }
 
   return (
-    <div
-      className={'fg-app-shell' + accClass}
-      style={{ background: 'var(--color-cream)' }}
-    >
-      <TopNav
-        profile={profile}
-        pendingCount={pendingCount}
-        openIssueCount={openIssueCount}
-        featureFlags={featureFlags}
-        userPrefs={userPrefs}
-      />
-      {announcement && (
-        <AnnouncementBanner
-          id={announcement.id}
-          body={announcement.body}
-          dismissible={announcement.dismissible}
-        />
-      )}
-      <main>
-        {/* v44: paddingBottom honours iOS home-indicator safe area when
-            running as an installed PWA — prevents the last row of a
-            list sitting under the indicator. */}
-        <div
-          className="max-w-6xl mx-auto px-4 py-6 md:px-8 md:py-10"
-          style={{
-            paddingBottom: 'max(24px, env(safe-area-inset-bottom))',
-          }}
-        >
-          {children}
-        </div>
-      </main>
-    </div>
+    <UIProviders>
+      <div className={'fg-app-shell has-bottomnav' + accClass}>
+        <a href="#main" className="fg-sr-only fg-skip-link">
+          Skip to content
+        </a>
+        <TopNav {...navProps} />
+        {announcement && (
+          <AnnouncementBanner
+            id={announcement.id}
+            body={announcement.body}
+            dismissible={announcement.dismissible}
+          />
+        )}
+        <main id="main" tabIndex={-1}>
+          {/* .fg-main-inner adds bottom padding for the iOS home
+              indicator and, on phones, for the fixed BottomNav. */}
+          <div className="fg-main-inner max-w-6xl mx-auto px-4 py-6 md:px-8 md:py-10">
+            {children}
+          </div>
+        </main>
+        <BottomNav {...navProps} />
+        <ServiceWorkerRegister />
+      </div>
+    </UIProviders>
   )
 }

@@ -16,6 +16,9 @@ import {
 import BinIcon from '../_bin-icon'
 import HousekeepingClient from './HousekeepingClient'
 import LogHoursWidget from './LogHoursWidget'
+import { aiEnabled } from '@/lib/ai/client'
+import { listAttachmentsForEntities } from '@/lib/attachments'
+import { improvementsSchemaApplied } from '@/lib/schema-status'
 
 // 30s soft cache. Actions that mutate data call revalidatePath('/housekeeping')
 // so any tick/edit by *this* user busts the cache immediately. The 30s ceiling
@@ -73,7 +76,7 @@ export default async function HousekeepingPage({
     supabase
       .from('task_completions')
       .select(
-        'id, completed_at, completed_by, task_template_id, task_templates!inner(id, name, room_id, rooms!inner(id, name))'
+        'id, completed_at, completed_by, task_template_id, task_templates!inner(id, name, room_id, task_kind, rooms!inner(id, name))'
       )
       .eq('completed_at_date', today)
       .order('completed_at', { ascending: false }),
@@ -355,6 +358,22 @@ export default async function HousekeepingPage({
       .reduce((acc, l) => acc + l.hours, 0)
   }
 
+  // Turnover completion photos (attachments kind 'task_completion').
+  // Needs db/11_improvements.sql for the new attachment kind.
+  const completionPhotosEnabled =
+    (profile.role === 'admin' || profile.role === 'cleaner') && (await improvementsSchemaApplied())
+  const completionPhotos: Record<string, { id: string; url: string }[]> = {}
+  if (completionPhotosEnabled) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const turnoverIds = ((completionsRes.data as any[]) ?? [])
+      .filter((c) => c.task_templates?.task_kind === 'turnover')
+      .map((c) => c.id as string)
+    const photoMap = await listAttachmentsForEntities('task_completion', turnoverIds)
+    for (const [id, list] of photoMap) {
+      completionPhotos[id] = list.map((a) => ({ id: a.id, url: a.signed_url }))
+    }
+  }
+
   return (
     <>
       {binReminder && <BinReminderBanner reminder={binReminder} />}
@@ -380,6 +399,9 @@ export default async function HousekeepingPage({
       errorMessage={sp.error ?? null}
       plants={annotatedPlants}
       roomStatuses={Object.fromEntries(roomStatusesMap)}
+      completionPhotos={completionPhotos}
+      completionPhotosEnabled={completionPhotosEnabled}
+      showPlanLink={isAdminOrCleaner && (await aiEnabled())}
     />
     </>
   )

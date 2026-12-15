@@ -375,7 +375,11 @@ function RequestCard({
               a token (backfilled by 07_arrival_packet.sql for existing
               approvals). */}
           {request.status === 'approved' && request.arrival_token && (
-            <ArrivalLinkButton token={request.arrival_token} />
+            <ArrivalLinkButton
+              token={request.arrival_token}
+              requestId={request.id}
+              canRotate={isAdmin}
+            />
           )}
 
           {canCancel && (

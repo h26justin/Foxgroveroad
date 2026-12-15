@@ -1,12 +1,29 @@
 import type { Metadata, Viewport } from 'next'
-import { DM_Mono } from 'next/font/google'
+import { DM_Mono, Inter, Source_Serif_4 } from 'next/font/google'
 import './globals.css'
+
+// Three families, each with a single job (see the token notes in
+// globals.css): Inter for UI and body copy, Source Serif 4 for h1–h3
+// display, DM Mono for numbers, dates, codes and pills. The CSS
+// variables are consumed by the @theme font tokens.
+const inter = Inter({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-inter',
+})
+
+const sourceSerif = Source_Serif_4({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-source-serif',
+  axes: ['opsz'],
+})
 
 const dmMono = DM_Mono({
   subsets: ['latin'],
   weight: ['400', '500'],
   display: 'swap',
-  variable: '--font-mono',
+  variable: '--font-dm-mono',
 })
 
 export const metadata: Metadata = {
@@ -35,12 +52,13 @@ export const metadata: Metadata = {
 }
 
 // `viewport-fit=cover` lets the app extend under iPhone notches when
-// installed standalone. `themeColor` colours the iOS status bar to
-// match the app cream background on light mode and gold on dark mode.
+// installed standalone. `themeColor` matches the page background
+// (--color-cream) in each colour scheme so the status bar blends in.
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
+  colorScheme: 'light dark',
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#F4F3EF' },
     { media: '(prefers-color-scheme: dark)', color: '#1F1B17' },
@@ -53,7 +71,10 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" className={dmMono.variable}>
+    <html
+      lang="en-GB"
+      className={`${inter.variable} ${sourceSerif.variable} ${dmMono.variable}`}
+    >
       <body className="min-h-screen">{children}</body>
     </html>
   )

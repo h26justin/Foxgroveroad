@@ -1,8 +1,23 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
-// Routes that don't require authentication
-const PUBLIC_PATHS = ['/login', '/signup', '/auth']
+// Routes that don't require authentication. Matched as an exact path or a
+// path prefix followed by '/', so '/arrival' does not also open '/arrivals'.
+const PUBLIC_PATHS = [
+  '/login',
+  '/signup',
+  '/auth',
+  '/arrival', // tokenised guest arrival packet
+  '/api/calendar', // tokenised iCal feed fetched by calendar apps
+  '/api/cron', // Vercel Cron; each handler checks Authorization: Bearer CRON_SECRET
+  '/offline',
+  '/sw.js',
+  '/manifest.json',
+]
+
+function isPublicPath(path: string) {
+  return PUBLIC_PATHS.some((p) => path === p || path.startsWith(p + '/'))
+}
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
@@ -28,13 +43,16 @@ export async function updateSession(request: NextRequest) {
     }
   )
 
-  // IMPORTANT: don't run code between createServerClient and getUser().
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  // IMPORTANT: don't run code between createServerClient and getClaims().
+  // getClaims() verifies the JWT locally (asymmetric signing keys, JWKS
+  // cached) and refreshes the session if needed, avoiding a round trip to
+  // the Auth server on every request. Server components / actions still use
+  // getUser() via lib/auth.ts for authoritative checks.
+  const { data } = await supabase.auth.getClaims()
+  const user = data?.claims?.sub ? data.claims : null
 
   const path = request.nextUrl.pathname
-  const isPublic = PUBLIC_PATHS.some((p) => path.startsWith(p))
+  const isPublic = isPublicPath(path)
 
   // Logged-out user trying to access a protected page → /login
   if (!user && !isPublic) {
