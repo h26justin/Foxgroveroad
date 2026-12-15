@@ -124,7 +124,7 @@ create policy issues_insert on public.issues
   for insert to public
   with check (
     created_by = auth.uid()
-    and (fg_is_admin() or fg_is_cleaner() or (is_approved() and fg_is_admin_or_family()))
+    and (fg_is_admin() or fg_is_cleaner() or fg_is_admin_or_family())
   );
 
 drop policy if exists issues_select on public.issues;
