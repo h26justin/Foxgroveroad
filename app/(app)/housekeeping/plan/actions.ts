@@ -64,7 +64,13 @@ export async function generateTurnoverPlan(): Promise<{ ok: true; plan: Turnover
       .order('completed_at_date', { ascending: false }),
     supabase.from('cleaner_hour_logs').select('cleaner_id, date, hours').gte('date', monthAgo),
     supabase.from('cleaners').select('id, name').eq('is_active', true),
-    supabase.from('cleaner_shifts').select('cleaner_id, shift_date, start_time, end_time').gte('shift_date', today).lte('shift_date', end),
+    // cleaner_shifts.cleaner_id references profiles(id), not cleaners(id),
+    // so the name comes from the embedded profile.
+    supabase
+      .from('cleaner_shifts')
+      .select('shift_date, start_time, end_time, profiles:profiles!cleaner_shifts_cleaner_id_fkey(full_name)')
+      .gte('shift_date', today)
+      .lte('shift_date', end),
   ])
 
   if (templatesRes.error) return { ok: false, error: 'Could not load task templates.' }
@@ -99,7 +105,7 @@ export async function generateTurnoverPlan(): Promise<{ ok: true; plan: Turnover
     ([id, e]) => `- ${cleanerName.get(id) ?? 'Cleaner'}: ${e.total.toFixed(1)} h over ${e.days.size} days in the last 4 weeks`,
   )
   const shifts = (shiftsRes.data ?? []).map(
-    (s) => `- ${cleanerName.get(s.cleaner_id) ?? 'Cleaner'}: ${s.shift_date}${s.start_time ? ` ${s.start_time}-${s.end_time ?? ''}` : ''}`,
+    (s) => `- ${one(s.profiles)?.full_name ?? 'Cleaner'}: ${s.shift_date}${s.start_time ? ` ${s.start_time}-${s.end_time ?? ''}` : ''}`,
   )
 
   const input = [

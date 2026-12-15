@@ -5,7 +5,9 @@
 --   1. notifications (in-app inbox)
 --   2. issues: priority / assigned_to / due_date / category / ai_summary,
 --      and family members may report + see their own issues
---   3. attachments: new kinds 'task_completion' and 'expense'
+--   3. attachments: new kinds 'task_completion' and 'expense'; storage_path
+--      pinned to <kind>/<entity_id>/, immutable key columns, insert needs
+--      a caller-owned storage object
 --   4. expenses: receipt_attachment_id, updated_at
 --   5. consumables
 --   6. maintenance_items
@@ -149,7 +151,85 @@ alter table public.attachments add constraint attachments_kind_check
     'oneshot_task', 'task_completion', 'expense'
   ));
 
+-- storage_path must live under <kind>/<entity_id>/ — exactly how
+-- app/(app)/attachments/actions.ts builds it (`${kind}/${entityId}/<uuid>.<ext>`).
+-- Without this a row could point at someone else's file and, because the
+-- storage read policy keys off a visible row with a matching storage_path,
+-- grant read access to it. Added NOT VALID, then validated only when no
+-- existing row violates it (the live table is empty; an old bad row would
+-- otherwise abort the whole migration).
+alter table public.attachments drop constraint if exists attachments_storage_path_check;
+alter table public.attachments add constraint attachments_storage_path_check
+  check (storage_path like kind || '/' || entity_id::text || '/%'
+         and storage_path not like '%..%') not valid;
+do $$
+begin
+  if not exists (
+    select 1 from public.attachments
+     where not (storage_path like kind || '/' || entity_id::text || '/%'
+                and storage_path not like '%..%')
+  ) then
+    alter table public.attachments validate constraint attachments_storage_path_check;
+  else
+    raise notice 'attachments_storage_path_check left NOT VALID: existing rows violate it';
+  end if;
+end $$;
+
+-- storage_path / kind / entity_id / created_by are fixed once written, so
+-- an uploader (who may UPDATE their own row, e.g. the caption) can't
+-- re-point it. Service role and direct SQL (auth.uid() null) are exempt,
+-- and created_by may be cleared (profile deletion sets it NULL).
+create or replace function public.fg_attachments_immutable()
+returns trigger
+language plpgsql
+as $$
+begin
+  if auth.uid() is null or coalesce(auth.role(), '') = 'service_role' then
+    return new;
+  end if;
+  if new.storage_path is distinct from old.storage_path
+     or new.kind is distinct from old.kind
+     or new.entity_id is distinct from old.entity_id
+     -- created_by may go to NULL: that's the profiles FK's ON DELETE SET NULL.
+     or (new.created_by is distinct from old.created_by and new.created_by is not null) then
+    raise exception 'attachments: storage_path, kind, entity_id and created_by cannot be changed'
+      using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists attachments_immutable on public.attachments;
+create trigger attachments_immutable
+  before update on public.attachments
+  for each row execute function public.fg_attachments_immutable();
+
+-- True when the caller uploaded the storage object at `path` in the
+-- attachments bucket. SECURITY DEFINER because a plain subquery on
+-- storage.objects inside the insert policy would itself be filtered by the
+-- storage select policy, which needs an attachments row that doesn't exist
+-- yet. storage.objects' uploader column is `owner` (as used by the
+-- fg_attachments_storage_* policies in db/00). The app uploads the object
+-- as the user first, then inserts the row, so owner = auth.uid().
+create or replace function public.fg_owns_attachment_object(p_path text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from storage.objects o
+     where o.bucket_id = 'attachments'
+       and o.name = p_path
+       and o.owner = auth.uid()
+  );
+$$;
+revoke all on function public.fg_owns_attachment_object(text) from public;
+grant execute on function public.fg_owns_attachment_object(text) to authenticated;
+
 -- Insert: as before, plus
+--   the storage object must exist and have been uploaded by the caller
 --   cleaners: task_completion
 --   family:   expense (admins can already insert anything)
 --   family:   issue photos for issues they reported (new family issue flow)
@@ -158,6 +238,7 @@ create policy attachments_insert on public.attachments
   for insert to public
   with check (
     created_by = auth.uid()
+    and public.fg_owns_attachment_object(attachments.storage_path)
     and (
       fg_is_admin()
       or (fg_is_cleaner() and kind in ('issue', 'prearrival_check', 'room', 'damage', 'general', 'task_completion'))
@@ -300,6 +381,8 @@ create table if not exists public.ai_usage (
 );
 
 create index if not exists ai_usage_created_idx on public.ai_usage (created_at desc);
+-- Per-user hourly rate limit (lib/ai/client.ts checkRateLimit).
+create index if not exists ai_usage_user_created_idx on public.ai_usage (user_id, created_at desc);
 
 alter table public.ai_usage enable row level security;
 

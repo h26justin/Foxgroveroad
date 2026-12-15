@@ -115,7 +115,28 @@ export async function requestIssueTriage(issueId: string, overwritePriority = tr
   const { data } = await supabase.from('issues').select('id, created_by').eq('id', issueId).maybeSingle()
   if (!data) return { error: 'Issue not found' }
   if (profile.role !== 'admin' && data.created_by !== profile.id) return { error: 'Not allowed' }
-  scheduleTriage(issueId, overwritePriority)
+
+  // Triage state. Read with the service role: priority / ai_summary may
+  // not be visible to a non-admin reporter under RLS. Before db/11 the
+  // columns don't exist — treat that as "untriaged, default priority".
+  let priority: string | null = 'normal'
+  let aiSummary: string | null = null
+  const admin = createAdminClient()
+  const meta = await admin.from('issues').select('priority, ai_summary').eq('id', issueId).maybeSingle()
+  if (meta.error && !isMissingSchemaError(meta.error)) return { error: meta.error.message }
+  if (meta.data) {
+    priority = (meta.data.priority as string | null) ?? null
+    aiSummary = (meta.data.ai_summary as string | null) ?? null
+  }
+
+  // Already triaged: don't re-run (it would re-notify admins).
+  if (aiSummary) return { ok: true }
+
+  // A non-admin may only let the AI set priority while it's still the
+  // default — never to override a priority someone chose.
+  const mayOverwrite =
+    overwritePriority && (profile.role === 'admin' || (priority ?? 'normal') === 'normal')
+  scheduleTriage(issueId, mayOverwrite)
   return { ok: true }
 }
 
@@ -128,22 +149,37 @@ function scheduleTriage(issueId: string, overwritePriority: boolean) {
       const admin = createAdminClient()
       const { data: issue } = await admin
         .from('issues')
-        .select('id, description, rooms:rooms!issues_room_id_fkey(name)')
+        .select(
+          'id, description, created_by, rooms:rooms!issues_room_id_fkey(name), reporter:profiles!issues_created_by_fkey(full_name)',
+        )
         .eq('id', issueId)
         .maybeSingle()
       if (!issue) return
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const roomName = (issue as any).rooms?.name as string | undefined
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const reporterName = (issue as any).reporter?.full_name as string | undefined
+
+      // Only trust photos uploaded by the reporter or an admin — anyone
+      // else's attachment on this issue is not sent to the model.
+      const { data: admins } = await admin.from('profiles').select('id').eq('role', 'admin').eq('is_deleted', false)
+      const trustedUploaders = [
+        ...((admins as { id: string }[] | null) ?? []).map((a) => a.id),
+        ...(issue.created_by ? [issue.created_by as string] : []),
+      ]
 
       let image: { data: Buffer; mimeType: string } | undefined
-      const { data: photo } = await admin
-        .from('attachments')
-        .select('storage_path, mime_type')
-        .eq('kind', 'issue')
-        .eq('entity_id', issueId)
-        .order('created_at', { ascending: true })
-        .limit(1)
-        .maybeSingle()
+      const { data: photo } = trustedUploaders.length
+        ? await admin
+            .from('attachments')
+            .select('storage_path, mime_type')
+            .eq('kind', 'issue')
+            .eq('entity_id', issueId)
+            .in('created_by', trustedUploaders)
+            .order('created_at', { ascending: true })
+            .limit(1)
+            .maybeSingle()
+        : { data: null }
       if (photo && /^image\/(jpeg|png|webp|gif)$/.test(photo.mime_type as string)) {
         const { data: blob } = await admin.storage.from('attachments').download(photo.storage_path as string)
         if (blob) image = { data: Buffer.from(await blob.arrayBuffer()), mimeType: photo.mime_type as string }
@@ -163,7 +199,9 @@ function scheduleTriage(issueId: string, overwritePriority: boolean) {
           roles: ['admin'],
           kind: 'issue',
           title: `AI flagged an issue as ${result.priority}`,
-          body: result.summary,
+          // Not the AI summary: it's derived from reporter-written text and
+          // shouldn't be presented as trusted copy in a push notification.
+          body: `${roomName ?? 'A room'} — reported by ${reporterName ?? 'someone'}`,
           url: '/issues',
         })
       }

@@ -395,6 +395,10 @@ function ExpenseDialog({
   const [error, setError] = useState<string | null>(null)
   const [receipt, setReceipt] = useState<File | null>(null)
   const [aiNote, setAiNote] = useState<string | null>(null)
+  // Set once createExpense succeeds in this dialog. If the receipt upload
+  // then fails, a retry must NOT create a second expense — it updates the
+  // already-created one and only retries the receipt.
+  const [createdId, setCreatedId] = useState<string | null>(null)
   const [fields, setFields] = useState({
     date: expense?.date ?? todayISO,
     amount: expense ? (expense.amount_pence / 100).toFixed(2) : '',
@@ -431,15 +435,22 @@ function ExpenseDialog({
     }
   }
 
+  // Closing after the expense was created but the receipt failed: the
+  // expense exists, so refresh the list and say how to add the receipt.
+  function handleClose() {
+    if (createdId) onSaved('Expense saved, receipt failed — add it via Edit')
+    else onClose()
+  }
+
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setBusy(true)
     setError(null)
     const fd = new FormData(e.currentTarget)
     try {
-      let id = expense?.id
-      if (expense) {
-        const r = await updateExpense(expense.id, fd)
+      let id = expense?.id ?? createdId ?? undefined
+      if (id) {
+        const r = await updateExpense(id, fd)
         if (r.error) {
           setError(r.error)
           return
@@ -451,6 +462,7 @@ function ExpenseDialog({
           return
         }
         id = r.id
+        setCreatedId(r.id)
       }
       if (receipt && id) {
         const up = new FormData()
@@ -460,12 +472,16 @@ function ExpenseDialog({
         up.append('entity_id', id)
         const u = await uploadAttachment(up)
         if (u.error || !u.attachment_id) {
-          setError(`Expense saved, but the receipt failed to upload: ${u.error ?? 'unknown error'}`)
+          setError(`Expense saved, but the receipt failed to upload: ${u.error ?? 'unknown error'}. Try again, or close and add it later via Edit.`)
           return
         }
-        await linkReceipt(id, u.attachment_id)
+        const l = await linkReceipt(id, u.attachment_id)
+        if (l?.error) {
+          setError(`Expense saved, but the receipt could not be linked: ${l.error}. Try again, or close and add it later via Edit.`)
+          return
+        }
       }
-      onSaved(expense ? 'Expense updated' : 'Expense logged')
+      onSaved(expense || createdId ? 'Expense updated' : 'Expense logged')
     } finally {
       setBusy(false)
     }
@@ -474,12 +490,12 @@ function ExpenseDialog({
   return (
     <Dialog
       open
-      onClose={onClose}
+      onClose={handleClose}
       dismissible={!busy}
       title={expense ? 'Edit expense' : 'Log expense'}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose} disabled={busy}>
+          <Button variant="ghost" onClick={handleClose} disabled={busy}>
             Cancel
           </Button>
           <Button onClick={() => formRef.current?.requestSubmit()} loading={busy}>

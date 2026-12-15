@@ -29,7 +29,8 @@ const PRIORITY_PILL: Record<IssuePriority, string> = {
  *      requestIssueTriage() so the AI (when enabled) can see the photo.
  *
  * If the photo upload fails after the issue is created, the issue still
- * exists — the reporter sees an error and can re-attach later.
+ * exists — the dialog closes with an error toast (no retry, so no
+ * duplicate issue) and triage still runs without the photo.
  */
 export default function ReportIssueButton({
   roomId,
@@ -124,6 +125,10 @@ export default function ReportIssueButton({
       }
       const issueId = result.issue_id
 
+      // The issue now exists. From here on, never leave the dialog open for
+      // a retry — re-submitting would create a duplicate issue (and
+      // re-notify admins). A photo failure is reported and the dialog closes.
+      let photoError: string | null = null
       if (photoFile) {
         try {
           const downscaled = await downscaleImage(photoFile)
@@ -132,26 +137,24 @@ export default function ReportIssueButton({
           photoFd.append('kind', 'issue')
           photoFd.append('entity_id', issueId)
           const uploadResult = await uploadAttachment(photoFd)
-          if (uploadResult.error) {
-            setError('Issue saved, but the photo failed to upload: ' + uploadResult.error)
-            setBusy(false)
-            startTransition(() => router.refresh())
-            return
-          }
+          if (uploadResult.error) photoError = uploadResult.error
         } catch (err: unknown) {
-          setError('Issue saved, but the photo failed: ' + (err instanceof Error ? err.message : 'unknown error'))
-          setBusy(false)
-          startTransition(() => router.refresh())
-          return
+          photoError = err instanceof Error ? err.message : 'unknown error'
         }
         // Fire-and-forget: AI triage runs after the response on the server.
+        // createIssue skipped it because a photo was expected, so run it
+        // whether or not the photo made it.
         void requestIssueTriage(issueId, !priority).catch(() => {})
       }
 
       setOpen(false)
       reset()
       setBusy(false)
-      toast.success('Issue reported — thanks')
+      if (photoError) {
+        toast.error(`Issue reported, but the photo failed to upload: ${photoError}`)
+      } else {
+        toast.success('Issue reported — thanks')
+      }
       startTransition(() => router.refresh())
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to report issue')

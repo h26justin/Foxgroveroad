@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { requireRole, APPROVED_ROLES } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
+import { createAdminClient } from '@/lib/supabase/admin'
 import type { AttachmentKind } from '@/lib/attachments'
 
 const UUID_RE =
@@ -79,6 +80,32 @@ function sniffType(b: Uint8Array): SniffedType | null {
 }
 
 /**
+ * Remove a storage object with the service-role client. Only call this
+ * after the caller's permission over `path` has been established (the
+ * caller just uploaded it, or an RLS-gated row delete returned it).
+ * Best-effort: failures are logged, not thrown.
+ */
+async function removeStorageObject(path: string): Promise<void> {
+  try {
+    const admin = createAdminClient()
+    const { data, error } = await admin.storage
+      .from('attachments')
+      .remove([path])
+    if (error) {
+      console.error('[attachments] storage remove failed:', path, error.message)
+    } else if (!data || data.length === 0) {
+      console.error('[attachments] storage remove removed nothing:', path)
+    }
+  } catch (err) {
+    console.error(
+      '[attachments] storage remove threw:',
+      path,
+      err instanceof Error ? err.message : err,
+    )
+  }
+}
+
+/**
  * Upload an attachment via FormData.
  *
  * Form fields expected:
@@ -117,34 +144,24 @@ export async function uploadAttachment(
   }
   if (file.size === 0) return { error: 'File is empty' }
 
-  // Allow-list of MIME types we'll accept. Anything else gets rejected
-  // server-side so a malicious client can't upload, e.g., text/html with
-  // a .jpg extension and have it served back as HTML from storage (XSS).
-  const allowedMimes = new Set([
-    'image/jpeg',
-    'image/png',
-    'image/webp',
-    'image/heic',
-    'image/heif',
-    'image/gif',
-    'application/pdf',
-  ])
+  // The declared MIME type (and filename) are client-controlled and often
+  // wrong or empty (e.g. HEIC from some browsers), so the decision is made
+  // purely on the content: the magic bytes must identify one of the
+  // allowed types (JPG, PNG, WEBP, HEIC, GIF, PDF). Anything else — e.g.
+  // text/html renamed to .jpg — is rejected so it can't be served back
+  // from storage as HTML (XSS).
   const mime = (file.type || '').toLowerCase()
-  if (!allowedMimes.has(mime)) {
-    return {
-      error: 'That file type is not allowed. Use JPG, PNG, WEBP, HEIC, GIF, or PDF.',
-    }
-  }
-
-  // Check the actual content, not just the declared type.
   const bytes = new Uint8Array(await file.arrayBuffer())
   const sniffed = sniffType(bytes.subarray(0, 32))
-  const declared = mime === 'image/heif' ? 'image/heic' : mime
-  if (!sniffed || sniffed !== declared) {
+  if (!sniffed) {
     return {
       error: 'That file does not look like a valid JPG, PNG, WEBP, HEIC, GIF, or PDF.',
     }
   }
+  // HEIF and HEIC share magic bytes; keep the client's more specific label
+  // only in that one case. Otherwise the sniffed type is authoritative.
+  const storedMime =
+    sniffed === 'image/heic' && mime === 'image/heif' ? mime : sniffed
 
   // Build the storage path — extension derived from the sniffed type,
   // never from the client-supplied filename.
@@ -155,7 +172,7 @@ export async function uploadAttachment(
   const { error: storageErr } = await supabase.storage
     .from('attachments')
     .upload(storagePath, bytes, {
-      contentType: mime === 'image/heif' ? mime : sniffed,
+      contentType: storedMime,
       upsert: false,
     })
 
@@ -169,7 +186,7 @@ export async function uploadAttachment(
     .insert({
       created_by: profile.id,
       storage_path: storagePath,
-      mime_type: mime === 'image/heif' ? mime : sniffed,
+      mime_type: storedMime,
       size_bytes: file.size,
       kind: kind as AttachmentKind,
       entity_id: entityId,
@@ -179,8 +196,11 @@ export async function uploadAttachment(
     .single()
 
   if (rowErr || !row) {
-    // Roll back the storage upload — orphaned files cost money.
-    await supabase.storage.from('attachments').remove([storagePath])
+    // Roll back the storage upload — orphaned files cost money. Use the
+    // service-role client: the storage SELECT/DELETE policy only matches
+    // objects that have an attachments row, and the row insert just failed,
+    // so a remove as the user would silently do nothing.
+    await removeStorageObject(storagePath)
     return { error: rowErr?.message ?? 'Failed to record attachment' }
   }
 
@@ -221,13 +241,11 @@ export async function deleteAttachment(
   if (!row) return { error: 'Attachment not found or not yours to delete' }
 
   // Best-effort storage cleanup; an orphaned object is preferable to a
-  // dangling row pointing at nothing.
-  const { error: storageErr } = await supabase.storage
-    .from('attachments')
-    .remove([row.storage_path])
-  if (storageErr) {
-    console.error('[attachments] storage remove failed:', storageErr.message)
-  }
+  // dangling row pointing at nothing. The row is gone now, so the storage
+  // RLS policy (object visible only while a matching row exists) would hide
+  // the object from this user — remove it with the service-role client.
+  // Permission was already proven by the RLS-gated row delete above.
+  await removeStorageObject(row.storage_path)
 
   revalidatePath('/house')
   revalidatePath('/housekeeping')
