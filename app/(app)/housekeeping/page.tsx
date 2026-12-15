@@ -16,6 +16,7 @@ import {
 import BinIcon from '../_bin-icon'
 import HousekeepingClient from './HousekeepingClient'
 import LogHoursWidget from './LogHoursWidget'
+import { aiEnabled } from '@/lib/ai/client'
 
 // 30s soft cache. Actions that mutate data call revalidatePath('/housekeeping')
 // so any tick/edit by *this* user busts the cache immediately. The 30s ceiling
@@ -380,6 +381,7 @@ export default async function HousekeepingPage({
       errorMessage={sp.error ?? null}
       plants={annotatedPlants}
       roomStatuses={Object.fromEntries(roomStatusesMap)}
+      showPlanLink={isAdminOrCleaner && (await aiEnabled())}
     />
     </>
   )

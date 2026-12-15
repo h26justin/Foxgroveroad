@@ -9,6 +9,7 @@ const PUBLIC_PATHS = [
   '/auth',
   '/arrival', // tokenised guest arrival packet
   '/api/calendar', // tokenised iCal feed fetched by calendar apps
+  '/api/cron', // Vercel Cron; each handler checks Authorization: Bearer CRON_SECRET
   '/offline',
   '/sw.js',
   '/manifest.json',

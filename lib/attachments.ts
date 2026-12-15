@@ -13,6 +13,8 @@ export type AttachmentKind =
   | 'general'
   | 'room'
   | 'oneshot_task'
+  | 'task_completion'
+  | 'expense'
 
 export type Attachment = {
   id: string

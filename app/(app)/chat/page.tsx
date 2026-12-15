@@ -40,6 +40,8 @@ export default async function ChatPage() {
     <ChatClient
       messages={messages}
       currentUserId={profile.id}
+      currentUserName={profile.full_name ?? 'You'}
+      currentUserRole={profile.role}
       isAdmin={profile.role === 'admin'}
     />
   )

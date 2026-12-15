@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { requireAdmin, requireRole, APPROVED_ROLES } from '@/lib/auth'
 import { logAdminAction } from '@/lib/audit'
+import { notifyAfter } from '@/lib/notify'
 
 export async function createAnnouncement(formData: FormData) {
   const profile = await requireAdmin()
@@ -51,6 +52,15 @@ export async function createAnnouncement(formData: FormData) {
     targetKind: 'announcement',
     targetId: (inserted as any)?.id ?? null,
     payload: { body, dismissible },
+  })
+
+  notifyAfter({
+    roles: ['admin', 'cleaner', 'family'],
+    excludeUserId: profile.id,
+    kind: 'announcement',
+    title: 'New announcement',
+    body: body.length > 140 ? `${body.slice(0, 137)}…` : body,
+    url: '/dashboard',
   })
 
   revalidatePath('/', 'layout')

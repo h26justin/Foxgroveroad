@@ -595,6 +595,19 @@ button, a, label, input[type="checkbox"] {
   background: var(--color-hover);
   color: var(--color-ink);
 }
+/* Inbox bell with unread count */
+.fg-topnav-bell { position: relative; }
+.fg-topnav-bell-badge {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  margin: 0;
+  padding: 0 5px;
+  min-width: 16px;
+  font-size: 10px;
+  line-height: 15px;
+  pointer-events: none;
+}
 
 /* =====================================================================
    v47 — "More" dropdown in the primary nav

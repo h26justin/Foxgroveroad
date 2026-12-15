@@ -3,6 +3,8 @@ import { requireProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { getUserPrefs } from '@/lib/user-prefs'
 import { redirect } from 'next/navigation'
+import { aiEnabled } from '@/lib/ai/client'
+import { AskHouse } from './AskHouse'
 
 export const revalidate = 60
 
@@ -31,6 +33,7 @@ export default async function WikiIndexPage() {
   }))
 
   const isAdmin = profile.role === 'admin'
+  const showAsk = profile.role !== 'pending' && pages.length > 0 && (await aiEnabled())
 
   return (
     <div className="max-w-2xl">
@@ -62,6 +65,8 @@ export default async function WikiIndexPage() {
           </Link>
         )}
       </div>
+
+      {showAsk && <AskHouse />}
 
       {pages.length === 0 ? (
         <div

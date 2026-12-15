@@ -26,12 +26,14 @@ export default function BottomNav({
   profile,
   pendingCount,
   openIssueCount,
+  unreadCount = 0,
   featureFlags,
   userPrefs,
 }: {
   profile: { id: string; full_name: string; role: string }
   pendingCount: number
   openIssueCount: number
+  unreadCount?: number
   featureFlags: Record<string, boolean>
   userPrefs: UserPrefs
 }) {
@@ -49,6 +51,7 @@ export default function BottomNav({
     role: profile.role,
     pendingCount,
     openIssueCount,
+    unreadCount,
     featureFlags,
     userPrefs,
   })

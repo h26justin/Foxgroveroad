@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getFeatureFlags } from '@/lib/feature-flags'
 import { getActiveAnnouncementFor } from '@/lib/announcements'
 import { getUserPrefs } from '@/lib/user-prefs'
+import { getUnreadNotificationCount } from '@/lib/notifications'
 import AnnouncementBanner from './AnnouncementBanner'
 import TopNav from './TopNav'
 import BottomNav from './BottomNav'
@@ -57,10 +58,11 @@ export default async function AuthedLayout({
   }
 
   // Feature flags + active announcement + per-user prefs in parallel
-  const [featureFlags, announcement, userPrefs] = await Promise.all([
+  const [featureFlags, announcement, userPrefs, unreadCount] = await Promise.all([
     getFeatureFlags(),
     getActiveAnnouncementFor(profile.id),
     getUserPrefs(profile.id),
+    getUnreadNotificationCount(profile.id),
   ])
 
   // Larger-text mode: applied as a class on the shell so any styles
@@ -74,6 +76,7 @@ export default async function AuthedLayout({
     profile,
     pendingCount,
     openIssueCount,
+    unreadCount,
     featureFlags,
     userPrefs,
   }

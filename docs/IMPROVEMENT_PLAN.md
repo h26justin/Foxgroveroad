@@ -25,7 +25,7 @@ Shared contract for every work stream. Change it here first if a stream needs to
 ## Shared modules
 - `lib/auth.ts` → `requireRole(roles: Role[]): Promise<Profile>` (Stream A).
 - `lib/notify.ts` → `notify({ userIds | roles, kind, title, body?, url? })`: writes `notifications` rows (service role, tolerant of missing table), sends push, sends email if pref on; called inside `after()` (Stream D).
-- `lib/ai/client.ts` → `getAnthropic(): Anthropic | null`, `aiEnabled(): boolean`, usage logging (Stream E).
+- `lib/ai/client.ts` → `getAnthropic(): Anthropic | null`, `aiEnabled(): Promise<boolean>` (key set AND `ai_assist` flag not off — async because the flag is in the DB; `aiConfigured(): boolean` is the sync key-only check), `runStructured()`, usage logging (Stream E).
 - `lib/ai/receipt.ts` → `extractReceipt(file: { data: Buffer; mimeType: string }): Promise<{ ok: true; date: string|null; amountPence: number|null; category: string|null; description: string|null } | { ok: false; reason: string }>`
 - `lib/ai/issue-triage.ts` → `triageIssue(input: { description: string; roomName?: string; image?: { data: Buffer; mimeType: string } }): Promise<{ ok: true; priority: 'low'|'normal'|'high'|'urgent'; category: string; trade: string|null; summary: string } | { ok: false; reason: string }>`
 - `components/ui/*` → `Button`, `Dialog` (native `<dialog>`), `Sheet`, `ToastProvider` + `useToast()`, `useConfirm()`, `PageHeader`, `EmptyState`, `Icon` (lucide wrapper) (Stream C).

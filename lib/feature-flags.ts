@@ -43,6 +43,36 @@ export const FEATURES = [
     description:
       'Ad-hoc admin → cleaner tasks. Hides the "+ Post task" button and the One-off section on the housekeeping page.',
   },
+  {
+    name: 'consumables',
+    label: 'Consumables',
+    description:
+      'Stock levels for loo roll, bin bags, cleaning products and so on, with low-stock alerts.',
+  },
+  {
+    name: 'maintenance',
+    label: 'Maintenance schedule',
+    description:
+      'Planned maintenance (gas safety, boiler service, alarms…) with due and overdue reminders.',
+  },
+  {
+    name: 'reports',
+    label: 'Reports',
+    description:
+      'Admin reports: occupancy, cleaner hours and pay, spend and issue turnaround.',
+  },
+  {
+    name: 'notifications_inbox',
+    label: 'Notifications inbox',
+    description:
+      'The bell in the top bar and the Inbox page listing booking, chat, task and announcement notifications.',
+  },
+  {
+    name: 'ai_assist',
+    label: 'AI assist',
+    description:
+      'Claude-powered helpers: "Ask the house", receipt reading, issue triage, welcome-note drafts, the turnover planner and the weekly digest. Also needs ANTHROPIC_API_KEY.',
+  },
 ] as const
 
 export type FeatureName = (typeof FEATURES)[number]['name']

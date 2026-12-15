@@ -2,23 +2,34 @@
 
 import { useState, useTransition, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import { createIssue } from './actions'
+import { Camera, TriangleAlert } from 'lucide-react'
+import { createIssue, requestIssueTriage } from './actions'
 import { uploadAttachment } from '../attachments/actions'
+import { Button, Dialog, Icon, useToast } from '@/components/ui'
+import { ISSUE_PRIORITIES, type IssuePriority } from '@/lib/types/new-tables'
 
 const MAX_DIMENSION = 1600
 const JPEG_QUALITY = 0.85
 
+const PRIORITY_LABEL: Record<IssuePriority, string> = { low: 'Low', normal: 'Normal', high: 'High', urgent: 'Urgent' }
+const PRIORITY_PILL: Record<IssuePriority, string> = {
+  low: 'fg-pill fg-pill-muted',
+  normal: 'fg-pill fg-pill-blue',
+  high: 'fg-pill fg-pill-amber',
+  urgent: 'fg-pill fg-pill-red',
+}
+
 /**
- * Tappable "Report issue" button that opens a small inline form. The
- * cleaner types a description, optionally takes a photo, and submits.
+ * "Report issue" trigger + dialog. The reporter describes the problem,
+ * optionally picks a priority and takes a photo, and submits.
  *
  * Photo upload happens in two phases:
  *   1. createIssue() returns the new issue's id
- *   2. if a photo is selected, we then call uploadAttachment() with
- *      kind='issue' and entity_id=that-new-id
+ *   2. if a photo is selected, uploadAttachment() with kind='issue', then
+ *      requestIssueTriage() so the AI (when enabled) can see the photo.
  *
  * If the photo upload fails after the issue is created, the issue still
- * exists — the cleaner just sees an error and can re-attach later.
+ * exists — the reporter sees an error and can re-attach later.
  */
 export default function ReportIssueButton({
   roomId,
@@ -27,11 +38,13 @@ export default function ReportIssueButton({
   buttonClassName = 'text-xs fg-mono',
   buttonStyle,
   buttonLabel,
+  variant = 'link',
+  showPriority = true,
 }: {
   roomId?: string
   roomName?: string
   /**
-   * If provided, the modal renders a room picker rather than using a
+   * If provided, the dialog renders a room picker rather than using a
    * fixed roomId. Pass an array of {id, name, floor?} sorted in the
    * order you want them displayed.
    */
@@ -39,35 +52,42 @@ export default function ReportIssueButton({
   buttonClassName?: string
   buttonStyle?: React.CSSProperties
   buttonLabel?: string
+  /** 'link' = small amber text trigger; 'button' = standard gold Button. */
+  variant?: 'link' | 'button'
+  /** Show the priority picker (hide before db/11 is applied). */
+  showPriority?: boolean
 }) {
   const router = useRouter()
+  const toast = useToast()
   const [, startTransition] = useTransition()
   const [open, setOpen] = useState(false)
   const [description, setDescription] = useState('')
   const [pickedRoomId, setPickedRoomId] = useState<string>(roomId ?? '')
+  const [priority, setPriority] = useState<IssuePriority | ''>('')
   const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  // Determine the effective roomId — fixed prop takes precedence
   const effectiveRoomId = roomId ?? pickedRoomId
   const effectiveRoomName =
-    roomName ??
-    (pickedRoomId
-      ? rooms?.find((r) => r.id === pickedRoomId)?.name ?? ''
-      : '')
+    roomName ?? (pickedRoomId ? rooms?.find((r) => r.id === pickedRoomId)?.name ?? '' : '')
+
+  function reset() {
+    setDescription('')
+    setPhotoFile(null)
+    setPriority('')
+    setError(null)
+    if (!roomId) setPickedRoomId('')
+  }
 
   function close() {
     if (busy) return
     setOpen(false)
-    setDescription('')
-    setPhotoFile(null)
-    setError(null)
-    if (!roomId) setPickedRoomId('') // reset picker on close
+    reset()
   }
 
-  async function handlePhotoChosen(e: React.ChangeEvent<HTMLInputElement>) {
+  function handlePhotoChosen(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file) return
@@ -94,15 +114,16 @@ export default function ReportIssueButton({
       const fd = new FormData()
       fd.append('description', trimmed)
       fd.append('room_id', effectiveRoomId)
+      if (priority) fd.append('priority', priority)
+      if (photoFile) fd.append('has_photo', '1')
       const result = await createIssue(fd)
-      if (result.error) {
-        setError(result.error)
+      if (result.error || !result.issue_id) {
+        setError(result.error ?? 'Failed to report issue')
         setBusy(false)
         return
       }
-      const issueId = result.issue_id!
+      const issueId = result.issue_id
 
-      // Phase 2: upload the photo if one was selected
       if (photoFile) {
         try {
           const downscaled = await downscaleImage(photoFile)
@@ -112,39 +133,38 @@ export default function ReportIssueButton({
           photoFd.append('entity_id', issueId)
           const uploadResult = await uploadAttachment(photoFd)
           if (uploadResult.error) {
-            // Issue still got created — surface the photo error but
-            // don't pretend the whole thing failed.
-            setError(
-              'Issue saved, but the photo failed to upload: ' +
-                uploadResult.error
-            )
+            setError('Issue saved, but the photo failed to upload: ' + uploadResult.error)
             setBusy(false)
+            startTransition(() => router.refresh())
             return
           }
-        } catch (err: any) {
-          setError(
-            'Issue saved, but the photo failed: ' +
-              (err?.message ?? 'unknown error')
-          )
+        } catch (err: unknown) {
+          setError('Issue saved, but the photo failed: ' + (err instanceof Error ? err.message : 'unknown error'))
           setBusy(false)
+          startTransition(() => router.refresh())
           return
         }
+        // Fire-and-forget: AI triage runs after the response on the server.
+        void requestIssueTriage(issueId, !priority).catch(() => {})
       }
 
-      // Success — close and refresh
       setOpen(false)
-      setDescription('')
-      setPhotoFile(null)
+      reset()
       setBusy(false)
+      toast.success('Issue reported — thanks')
       startTransition(() => router.refresh())
-    } catch (err: any) {
-      setError(err?.message ?? 'Failed to report issue')
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to report issue')
       setBusy(false)
     }
   }
 
-  if (!open) {
-    return (
+  const trigger =
+    variant === 'button' ? (
+      <Button variant="gold" icon={<Icon icon={TriangleAlert} size={16} />} onClick={() => setOpen(true)}>
+        {buttonLabel ?? 'Report issue'}
+      </Button>
+    ) : (
       <button
         type="button"
         onClick={() => setOpen(true)}
@@ -159,139 +179,125 @@ export default function ReportIssueButton({
         {buttonLabel ?? '⚠ Report issue'}
       </button>
     )
-  }
 
   return (
     <>
-      <div className="fg-panel-backdrop" onClick={close} aria-hidden />
-      <div className="fg-modal" role="dialog">
-        <div className="fg-modal-header">
-          <div className="flex-1">
-            <h3
-              style={{
-                fontFamily: 'var(--font-serif)',
-                fontSize: '18px',
-                color: 'var(--color-ink)',
-              }}
-            >
-              Report issue
-            </h3>
-            {effectiveRoomName && (
-              <div
-                className="text-xs fg-mono"
-                style={{ color: 'var(--color-muted)' }}
-              >
-                {effectiveRoomName}
-              </div>
-            )}
+      {trigger}
+      <Dialog
+        open={open}
+        onClose={close}
+        dismissible={!busy}
+        title="Report issue"
+        description={effectiveRoomName || undefined}
+        footer={
+          <>
+            <Button variant="ghost" onClick={close} disabled={busy}>
+              Cancel
+            </Button>
+            <Button variant="gold" onClick={handleSubmit} loading={busy}>
+              Report
+            </Button>
+          </>
+        }
+      >
+        {error && (
+          <div className="fg-msg-error mb-3" role="alert">
+            {error}
           </div>
-          <button
-            type="button"
-            onClick={close}
-            disabled={busy}
-            className="fg-panel-close"
-            aria-label="Close"
-          >
-            ×
-          </button>
-        </div>
-        <div className="fg-modal-body">
-          {error && <div className="fg-msg-error mb-3">{error}</div>}
+        )}
 
-          {!roomId && rooms && rooms.length > 0 && (
-            <div className="mb-3">
-              <label className="fg-label">Which room?</label>
-              <select
-                value={pickedRoomId}
-                onChange={(e) => setPickedRoomId(e.target.value)}
-                className="fg-input"
-                disabled={busy}
-              >
-                <option value="">— pick a room —</option>
-                {rooms.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
+        {!roomId && rooms && rooms.length > 0 && (
+          <div className="mb-3">
+            <label className="fg-label" htmlFor="report-room">
+              Which room?
+            </label>
+            <select
+              id="report-room"
+              value={pickedRoomId}
+              onChange={(e) => setPickedRoomId(e.target.value)}
+              className="fg-input"
+              disabled={busy}
+            >
+              <option value="">— pick a room —</option>
+              {rooms.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
-          <label className="fg-label">What&apos;s wrong?</label>
-          <textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            rows={3}
-            autoFocus
-            className="fg-input"
-            placeholder="e.g. Toilet running, won't stop"
-            maxLength={2000}
-            disabled={busy}
-          />
+        <label className="fg-label" htmlFor="report-description">
+          What&apos;s wrong?
+        </label>
+        <textarea
+          id="report-description"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          rows={3}
+          className="fg-input"
+          placeholder="e.g. Toilet running, won't stop"
+          maxLength={2000}
+          disabled={busy}
+        />
 
-          <div className="mt-3">
-            <label className="fg-label">Photo (optional)</label>
-            {photoFile ? (
-              <div
-                className="text-xs fg-mono flex items-center gap-2"
-                style={{ color: 'var(--color-muted)' }}
-              >
-                <span>📷 {photoFile.name}</span>
+        {showPriority && (
+          <fieldset className="mt-3">
+            <legend className="fg-label">How urgent? (optional)</legend>
+            <div className="flex gap-2 flex-wrap">
+              {ISSUE_PRIORITIES.map((p) => (
                 <button
+                  key={p}
                   type="button"
-                  onClick={() => setPhotoFile(null)}
+                  aria-pressed={priority === p}
+                  onClick={() => setPriority(priority === p ? '' : p)}
                   disabled={busy}
-                  className="fg-mono"
+                  className={`${PRIORITY_PILL[p]} text-xs`}
                   style={{
-                    color: 'var(--color-red)',
-                    textDecoration: 'underline',
+                    cursor: 'pointer',
+                    outline: priority === p ? '2px solid var(--color-ink)' : undefined,
+                    outlineOffset: 2,
                   }}
                 >
-                  remove
+                  {PRIORITY_LABEL[p]}
                 </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={busy}
-                className="fg-btn-ghost text-xs"
-                style={{ width: 'auto', padding: '6px 12px' }}
-              >
-                📷 Add photo
-              </button>
-            )}
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              capture="environment"
-              onChange={handlePhotoChosen}
-              style={{ display: 'none' }}
-            />
-          </div>
+              ))}
+            </div>
+          </fieldset>
+        )}
+
+        <div className="mt-3">
+          <span className="fg-label">Photo (optional)</span>
+          {photoFile ? (
+            <div className="text-xs fg-mono flex items-center gap-2" style={{ color: 'var(--color-muted)' }}>
+              <Icon icon={Camera} size={14} />
+              <span className="truncate">{photoFile.name}</span>
+              <Button variant="subtle" size="sm" onClick={() => setPhotoFile(null)} disabled={busy}>
+                Remove
+              </Button>
+            </div>
+          ) : (
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<Icon icon={Camera} size={14} />}
+              onClick={() => fileInputRef.current?.click()}
+              disabled={busy}
+            >
+              Add photo
+            </Button>
+          )}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            onChange={handlePhotoChosen}
+            style={{ display: 'none' }}
+          />
         </div>
-        <div className="fg-modal-footer">
-          <button
-            type="button"
-            onClick={close}
-            disabled={busy}
-            className="fg-btn-ghost"
-            style={{ width: 'auto', padding: '8px 14px' }}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={busy}
-            className="fg-btn-gold"
-            style={{ width: 'auto', padding: '8px 18px' }}
-          >
-            {busy ? 'Reporting…' : 'Report'}
-          </button>
-        </div>
-      </div>
+      </Dialog>
     </>
   )
 }

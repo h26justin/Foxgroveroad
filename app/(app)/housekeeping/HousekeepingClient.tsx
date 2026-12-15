@@ -112,6 +112,7 @@ export default function HousekeepingClient({
   errorMessage,
   roomStatuses,
   plants,
+  showPlanLink = false,
 }: {
   dueTasks: DueTask[]
   completions: Completion[]
@@ -136,6 +137,8 @@ export default function HousekeepingClient({
   errorMessage: string | null
   roomStatuses: Record<string, { status: 'green' | 'orange' | 'red'; reason: string }>
   plants: import('@/lib/plants').PlantWithStatus[]
+  /** AI turnover planner link (admin + cleaner, when AI assist is on). */
+  showPlanLink?: boolean
 }) {
   const canTick = profile.role === 'admin' || profile.role === 'cleaner'
   const isAdmin = profile.role === 'admin'
@@ -633,16 +636,27 @@ export default function HousekeepingClient({
           >
             Housekeeping
           </h1>
-          {profile.role === 'admin' && (
+          {(profile.role === 'admin' || showPlanLink) && (
             <div className="flex items-center gap-2 flex-wrap">
-              {oneshotTasksEnabled && <PostOneshotButton rooms={rooms} />}
-              <Link
-                href="/admin/rooms"
-                className="fg-btn-ghost text-xs"
-                style={{ width: 'auto' }}
-              >
-                Manage tasks →
-              </Link>
+              {showPlanLink && (
+                <Link
+                  href="/housekeeping/plan"
+                  className="fg-btn-ghost text-xs"
+                  style={{ width: 'auto' }}
+                >
+                  ✨ Two-week plan
+                </Link>
+              )}
+              {profile.role === 'admin' && oneshotTasksEnabled && <PostOneshotButton rooms={rooms} />}
+              {profile.role === 'admin' && (
+                <Link
+                  href="/admin/rooms"
+                  className="fg-btn-ghost text-xs"
+                  style={{ width: 'auto' }}
+                >
+                  Manage tasks →
+                </Link>
+              )}
             </div>
           )}
         </div>

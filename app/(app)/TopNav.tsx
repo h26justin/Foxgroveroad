@@ -4,7 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { ChevronDown, Ellipsis, LogOut, Settings } from 'lucide-react'
+import { Bell, ChevronDown, Ellipsis, LogOut, Search, Settings } from 'lucide-react'
 import { Icon } from '@/components/ui/Icon'
 import { buildNav, isActive, type NavItem, type UserPrefs } from './nav-items'
 
@@ -21,20 +21,24 @@ export default function TopNav({
   profile,
   pendingCount,
   openIssueCount,
+  unreadCount = 0,
   featureFlags,
   userPrefs,
 }: {
   profile: { id: string; full_name: string; role: string }
   pendingCount: number
   openIssueCount: number
+  unreadCount?: number
   featureFlags: Record<string, boolean>
   userPrefs: UserPrefs
 }) {
   const pathname = usePathname() ?? ''
+  const showInbox = featureFlags.notifications_inbox !== false
   const { primary, sections, admin } = buildNav({
     role: profile.role,
     pendingCount,
     openIssueCount,
+    unreadCount,
     featureFlags,
     userPrefs,
   })
@@ -74,6 +78,33 @@ export default function TopNav({
         )}
 
         <div className="fg-topnav-account">
+          {showInbox && (
+            <Link
+              href="/notifications"
+              prefetch={true}
+              className="fg-topnav-settings fg-topnav-bell"
+              aria-label={unreadCount > 0 ? `Inbox, ${unreadCount} unread` : 'Inbox'}
+              title="Inbox"
+              aria-current={isActive({ match: '/notifications' }, pathname) ? 'page' : undefined}
+            >
+              <Icon icon={Bell} size={20} />
+              {unreadCount > 0 && (
+                <span className="fg-topnav-badge fg-topnav-bell-badge" aria-hidden="true">
+                  {unreadCount > 99 ? '99+' : unreadCount}
+                </span>
+              )}
+            </Link>
+          )}
+          <Link
+            href="/search"
+            prefetch={true}
+            className="fg-topnav-settings"
+            aria-label="Search"
+            title="Search"
+            aria-current={isActive({ match: '/search' }, pathname) ? 'page' : undefined}
+          >
+            <Icon icon={Search} size={20} />
+          </Link>
           <span className="fg-topnav-name">{profile.full_name}</span>
           <Link
             href="/settings"

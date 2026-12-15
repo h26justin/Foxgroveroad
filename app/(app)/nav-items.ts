@@ -16,6 +16,11 @@ import {
   TriangleAlert,
   Users,
   Luggage,
+  Package,
+  Wrench,
+  ChartColumn,
+  Search,
+  Bell,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -46,6 +51,8 @@ export type NavInput = {
   role: string
   pendingCount: number
   openIssueCount: number
+  /** Unread inbox notifications for the current user. */
+  unreadCount?: number
   featureFlags: Record<string, boolean>
   userPrefs: UserPrefs
 }
@@ -74,6 +81,7 @@ export function buildNav({
   role,
   pendingCount,
   openIssueCount,
+  unreadCount = 0,
   featureFlags,
   userPrefs,
 }: NavInput): NavModel {
@@ -105,7 +113,10 @@ export function buildNav({
 
   // ─── MORE → Sections ───
   const sections: NavItem[] = []
-  if (isAdmin && flagOn('issues')) {
+  if (flagOn('notifications_inbox')) {
+    sections.push({ href: '/notifications', label: 'Inbox', icon: Bell, match: '/notifications', badge: unreadCount > 0 ? unreadCount : undefined })
+  }
+  if ((isAdmin || role === 'family') && flagOn('issues')) {
     sections.push({ href: '/issues', label: 'Issues', icon: TriangleAlert, match: '/issues', badge: issueBadge })
   }
   if ((isAdmin || isCleaner) && flagOn('linen')) {
@@ -114,12 +125,20 @@ export function buildNav({
   if (userPrefs.show_contacts) {
     sections.push({ href: '/contacts', label: 'Contacts', icon: NotebookTabs, match: '/contacts' })
   }
-  if (userPrefs.show_expenses) {
+  if ((isAdmin || isCleaner) && flagOn('consumables')) {
+    sections.push({ href: '/consumables', label: 'Consumables', icon: Package, match: '/consumables' })
+  }
+  if (flagOn('maintenance')) {
+    sections.push({ href: '/maintenance', label: 'Maintenance', icon: Wrench, match: '/maintenance' })
+  }
+  // Expenses are a household ledger: admin + family only.
+  if (userPrefs.show_expenses && !isCleaner) {
     sections.push({ href: '/expenses', label: 'Expenses', icon: PoundSterling, match: '/expenses' })
   }
   if (userPrefs.show_wiki) {
     sections.push({ href: '/wiki', label: 'How-to', icon: BookOpen, match: '/wiki' })
   }
+  sections.push({ href: '/search', label: 'Search', icon: Search, match: '/search' })
 
   // ─── MORE → Admin ───
   const admin: NavItem[] = []
@@ -130,6 +149,9 @@ export function buildNav({
     }
     if (flagOn('pay')) {
       admin.push({ href: '/pay', label: 'Pay', icon: Coins, match: '/pay' })
+    }
+    if (flagOn('reports')) {
+      admin.push({ href: '/admin/reports', label: 'Reports', icon: ChartColumn, match: '/admin/reports' })
     }
     admin.push({ href: '/admin/house-info', label: 'House info', icon: ClipboardList, match: '/admin/house-info' })
     admin.push({ href: '/admin/announcements', label: 'Announcements', icon: Megaphone, match: '/admin/announcements' })
