@@ -555,6 +555,8 @@ button, a, label, input[type="checkbox"] {
   .fg-topnav-name { display: none; }
 }
 .fg-topnav-logout {
+  display: inline-flex;
+  align-items: center;
   font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 600;
@@ -2139,6 +2141,8 @@ button, a, label, input[type="checkbox"] {
   padding-bottom: max(24px, env(safe-area-inset-bottom, 0px));
 }
 @media (max-width: 767px) {
+  /* On :root so the toast region (rendered outside the shell) sees it too. */
+  :root:has(.fg-app-shell.has-bottomnav),
   .fg-app-shell.has-bottomnav {
     --fg-bottomnav-h: calc(64px + env(safe-area-inset-bottom, 0px));
   }
@@ -2287,7 +2291,7 @@ button, a, label, input[type="checkbox"] {
   color: var(--color-muted);
   margin: 18px 2px 8px;
 }
-.fg-sheet-group-label:first-child { margin-top: 0; }
+section:first-child > .fg-sheet-group-label { margin-top: 0; }
 
 /* --- Button component --- */
 .fg-button {
@@ -2531,9 +2535,10 @@ html:has(dialog.fg-dialog[open]) { overflow: hidden; }
   animation: fg-toast-rise 0.22s ease-out;
 }
 .fg-toast-icon { flex-shrink: 0; }
-.fg-toast--success .fg-toast-icon { color: var(--color-green); }
-.fg-toast--error .fg-toast-icon { color: var(--color-red); }
-.fg-toast--info .fg-toast-icon { color: var(--color-gold-soft); }
+/* Toasts use the inverse surface, so icons take the opposite scheme's hue. */
+.fg-toast--success .fg-toast-icon { color: #5BC796; }
+.fg-toast--error .fg-toast-icon { color: #F07B7B; }
+.fg-toast--info .fg-toast-icon { color: #D2B260; }
 @media (prefers-color-scheme: dark) {
   .fg-toast--success .fg-toast-icon { color: #177A50; }
   .fg-toast--error .fg-toast-icon { color: #C42F2F; }
@@ -2696,12 +2701,37 @@ html:has(dialog.fg-dialog[open]) { overflow: hidden; }
     padding: 14px 18px;
     box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
   }
-  .fg-topnav-logo-img {
+  /* Any watercolour logo not already on a tile (e.g. the login page
+     logo, the top-nav mark) gets the same light backing. */
+  img[src*="logo-foxgrove"]:not(.fg-logo-tile img) {
     background: #F4F3EF;
+    border-radius: 14px;
+    padding: 10px 12px;
+    box-sizing: content-box;
+  }
+  .fg-topnav-logo-img[src*="logo-foxgrove"] {
     border-radius: 8px;
     padding: 2px 4px;
   }
 }
+
+/* Skip link: visible only when focused */
+.fg-skip-link:focus {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 10px 14px;
+  clip: auto;
+  z-index: 200;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  border-radius: 8px;
+  box-shadow: var(--shadow-pop);
+}
+main:focus { outline: none; }
 
 /* --- Visually hidden helper --- */
 .fg-sr-only {
