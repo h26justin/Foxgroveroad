@@ -2,91 +2,12 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { floorLabel } from '@/lib/floors'
+import { Check } from 'lucide-react'
+import { Icon } from '@/components/ui'
+import { addDaysISO, todayISO } from '@/lib/dates'
 import { createBookingWithGuests } from '../actions'
-
-type Guest = {
-  id: string
-  full_name: string
-  linked: boolean
-  role: string | null
-}
-type LinkableProfile = { id: string; full_name: string; role: string }
-type Room = {
-  id: string
-  name: string
-  floor: number
-  is_owner_room: boolean
-}
-
-type GuestRow = {
-  // Local UI key
-  rowKey: string
-  // What the user typed
-  name: string
-  // If the typed name exactly matches an existing guest's name, we
-  // resolve to that id. Otherwise this stays null and the server creates
-  // a new guest record on submit.
-  matchedGuestId: string | null
-  // Optional: when typing a new name, admin can link to an account
-  linkProfileId: string | null
-  // Optional: per-guest room to auto-assign to. '' = no auto-assign,
-  // admin picks the bed later from the panel.
-  roomId: string
-}
-
-function RoomPickerRow({
-  rooms,
-  value,
-  onChange,
-}: {
-  rooms: Room[]
-  value: string
-  onChange: (id: string) => void
-}) {
-  const byFloor = new Map<number, Room[]>()
-  for (const r of rooms) {
-    if (!byFloor.has(r.floor)) byFloor.set(r.floor, [])
-    byFloor.get(r.floor)!.push(r)
-  }
-  const floorsDesc = Array.from(byFloor.keys()).sort((a, b) => b - a)
-  return (
-    <div className="mt-1">
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="fg-input"
-        style={{ fontSize: 13 }}
-        aria-label="Room (optional auto-assign)"
-      >
-        <option value="">— Pick a room (optional, auto-picks bed) —</option>
-        {floorsDesc.map((floor) => (
-          <optgroup key={floor} label={floorLabel(floor)}>
-            {byFloor.get(floor)!.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name}
-                {r.is_owner_room ? ' (owner only)' : ''}
-              </option>
-            ))}
-          </optgroup>
-        ))}
-      </select>
-    </div>
-  )
-}
-
-// v45: local-getter form so the date matches what the user sees on
-// their wall clock. toISOString().slice(0,10) returns UTC, which is a
-// day BEHIND local for evening hours in BST (UTC+1).
-function todayISO(): string {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-function tomorrowISO(): string {
-  const d = new Date()
-  d.setDate(d.getDate() + 1)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
+import { RoomPickerRow } from './RoomPickerRow'
+import type { Guest, GuestRow, LinkableProfile, Room } from './types'
 
 let _rowCounter = 0
 function newRowKey() {
@@ -107,7 +28,7 @@ export default function NewBookingClient({
   const [, startTransition] = useTransition()
 
   const [checkIn, setCheckIn] = useState(todayISO())
-  const [checkOut, setCheckOut] = useState(tomorrowISO())
+  const [checkOut, setCheckOut] = useState(() => addDaysISO(todayISO(), 1))
   const [adults, setAdults] = useState('2')
   const [children, setChildren] = useState('0')
   const [notes, setNotes] = useState('')
@@ -135,6 +56,10 @@ export default function NewBookingClient({
     ])
   }
 
+  type GuestPayload =
+    | { guest_id: string; room_id?: string }
+    | { full_name: string; link_profile_id?: string; room_id?: string }
+
   function handleNameChange(rowKey: string, name: string) {
     // Look for an exact case-insensitive match against existing guests
     const trimmed = name.trim()
@@ -146,8 +71,9 @@ export default function NewBookingClient({
     updateRow(rowKey, {
       name,
       matchedGuestId: match?.id ?? null,
-      // If we just matched an existing guest, reset link picker
-      linkProfileId: match ? null : undefined as any,
+      // If we just matched an existing guest, reset the link picker;
+      // otherwise keep whatever account the admin already picked.
+      ...(match ? { linkProfileId: null } : {}),
     })
   }
 
@@ -164,7 +90,7 @@ export default function NewBookingClient({
     // Build payload entries. Per-row room hints (v43) are sent alongside
     // each guest so the server can chain bed assignment in one pass.
     const guestsPayload = validRows.map((r) => {
-      const base: any = r.matchedGuestId
+      const base: GuestPayload = r.matchedGuestId
         ? { guest_id: r.matchedGuestId }
         : r.linkProfileId
           ? { full_name: r.name.trim(), link_profile_id: r.linkProfileId }
@@ -335,10 +261,10 @@ export default function NewBookingClient({
                   {/* Helper text: matched, new, or empty */}
                   {isMatched && (
                     <div
-                      className="text-xs fg-mono"
+                      className="text-xs fg-mono inline-flex items-center gap-1"
                       style={{ color: 'var(--color-muted)' }}
                     >
-                      ✓ Saved guest
+                      <Icon icon={Check} size={12} /> Saved guest
                     </div>
                   )}
                   {isNewName && (

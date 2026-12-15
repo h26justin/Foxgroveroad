@@ -36,7 +36,7 @@ export default async function ContactsPage() {
     .order('kind')
     .order('name')
 
-  const contacts = ((rows as any[]) ?? []).map((c) => ({
+  const contacts = ((rows ?? []) as Record<string, unknown>[]).map((c) => ({
     id: c.id as string,
     name: c.name as string,
     kind: c.kind as string,

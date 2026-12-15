@@ -2,6 +2,8 @@ import Link from 'next/link'
 import { requireProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { formatDateRange, relativeFromToday, todayISO } from '@/lib/dates'
+import { ArrowRight, BedDouble, CalendarPlus, Plus, TriangleAlert } from 'lucide-react'
+import { Button, EmptyState, Icon, PageHeader } from '@/components/ui'
 import CancelBookingButton from './CancelBookingButton'
 import ArrivalLinkButton from './ArrivalLinkButton'
 
@@ -22,6 +24,13 @@ type RequestRow = {
 
 type GuestEntry = { full_name: string; position: number }
 type BedAssignment = { room_name: string; bed_label: string; guest_name: string | null }
+type GuestLinkRow = { request_id: string; position: number | null; guests: { full_name: string | null } | null }
+type BedLinkRow = {
+  request_id: string
+  guest_name: string | null
+  bed_id: string
+  beds: { name: string | null; rooms: { name: string | null } | null } | null
+}
 
 export default async function BookingsPage({
   searchParams,
@@ -59,7 +68,7 @@ export default async function BookingsPage({
           )
           .in('request_id', requestIds)
           .order('position')
-      : Promise.resolve({ data: [] as any[] }),
+      : Promise.resolve({ data: [] as unknown[] }),
     requestIds.length > 0
       ? supabase
           .from('bookings')
@@ -68,16 +77,16 @@ export default async function BookingsPage({
           )
           .in('request_id', requestIds)
           .eq('status', 'approved')
-      : Promise.resolve({ data: [] as any[] }),
+      : Promise.resolve({ data: [] as unknown[] }),
   ])
 
   // Build per-request guest list
   const guestsByRequest = new Map<string, GuestEntry[]>()
-  for (const r of (brgRes.data as any[]) ?? []) {
+  for (const r of (brgRes.data ?? []) as unknown as GuestLinkRow[]) {
     if (!r.guests) continue
     const list = guestsByRequest.get(r.request_id) ?? []
     list.push({
-      full_name: (r.guests as any).full_name ?? '(deleted guest)',
+      full_name: r.guests.full_name ?? '(deleted guest)',
       position: r.position ?? 0,
     })
     guestsByRequest.set(r.request_id, list)
@@ -88,11 +97,11 @@ export default async function BookingsPage({
 
   // Build per-request bed assignment list
   const bedsByRequest = new Map<string, BedAssignment[]>()
-  for (const b of (bedsRes.data as any[]) ?? []) {
+  for (const b of (bedsRes.data ?? []) as unknown as BedLinkRow[]) {
     const list = bedsByRequest.get(b.request_id) ?? []
     list.push({
-      room_name: (b.beds as any)?.rooms?.name ?? '(deleted room)',
-      bed_label: (b.beds as any)?.name ?? '?',
+      room_name: b.beds?.rooms?.name ?? '(deleted room)',
+      bed_label: b.beds?.name ?? '?',
       guest_name: b.guest_name ?? null,
     })
     bedsByRequest.set(b.request_id, list)
@@ -110,34 +119,19 @@ export default async function BookingsPage({
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1
-            className="text-3xl mb-1"
-            style={{
-              fontFamily: 'var(--font-serif)',
-              color: 'var(--color-ink)',
-            }}
-          >
-            Your bookings
-          </h1>
-          <p
-            className="text-sm fg-mono"
-            style={{ color: 'var(--color-muted)' }}
-          >
-            {isAdmin
-              ? 'Bookings you created. Tap "Open in panel" to manage guests and beds.'
-              : "Request a stay; we'll let you know once approved."}
-          </p>
-        </div>
-        <Link
-          href="/bookings/new"
-          className="fg-btn-primary"
-          style={{ width: 'auto', padding: '8px 18px', fontSize: 14 }}
-        >
-          + Request a stay
-        </Link>
-      </div>
+      <PageHeader
+        title="Your bookings"
+        description={
+          isAdmin
+            ? 'Bookings you created. Tap a card to manage guests and beds.'
+            : 'Request a stay; we’ll let you know once approved.'
+        }
+        actions={
+          <Button href="/bookings/new" icon={<Icon icon={Plus} size={18} />}>
+            Request a stay
+          </Button>
+        }
+      />
 
       {success && (
         <div className="fg-msg-success mb-6">
@@ -149,15 +143,16 @@ export default async function BookingsPage({
       )}
 
       {requests.length === 0 && (
-        <div
-          className="fg-card p-10 text-center"
-          style={{ color: 'var(--color-muted)' }}
-        >
-          <p className="mb-4">You haven&apos;t booked any stays yet.</p>
-          <Link href="/bookings/new" className="fg-btn-gold">
-            Request your first stay
-          </Link>
-        </div>
+        <EmptyState
+          icon={CalendarPlus}
+          title="No stays booked yet"
+          body="Pick your dates and who’s coming — we’ll confirm once it’s approved."
+          action={
+            <Button href="/bookings/new" variant="gold">
+              Request your first stay
+            </Button>
+          }
+        />
       )}
 
       {upcoming.length > 0 && (
@@ -234,7 +229,7 @@ function RequestCard({
     <div className="fg-card p-5" style={{ position: 'relative' }}>
       {cardIsClickable && (
         <Link
-          href={`/house?request=${request.id}`}
+          href={`/house?request=${request.id}&start=${request.check_in}`}
           aria-label="Open booking in panel"
           className="fg-stretched-link"
           style={{
@@ -252,19 +247,10 @@ function RequestCard({
       )}
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="min-w-0 flex-1" style={{ minWidth: 240 }}>
-          <div
-            className="text-base mb-1"
-            style={{
-              fontFamily: 'var(--font-serif)',
-              color: 'var(--color-ink)',
-            }}
-          >
+          <h3 className="text-lead fg-ink mb-1">
             {formatDateRange(request.check_in, request.check_out)}
-          </div>
-          <div
-            className="text-xs fg-mono mb-2"
-            style={{ color: 'var(--color-muted)' }}
-          >
+          </h3>
+          <div className="text-meta fg-muted mb-2">
             {request.adults} adult{request.adults === 1 ? '' : 's'}
             {request.children > 0 &&
               `, ${request.children} child${request.children === 1 ? '' : 'ren'}`}
@@ -275,16 +261,10 @@ function RequestCard({
           {/* Guest list */}
           {guests.length > 0 && (
             <div className="mt-2">
-              <div
-                className="text-[10px] fg-mono uppercase tracking-wide mb-1"
-                style={{ color: 'var(--color-muted)' }}
-              >
+              <div className="fg-section-label mb-1">
                 Guests
               </div>
-              <div
-                className="text-sm"
-                style={{ color: 'var(--color-ink)' }}
-              >
+              <div className="text-small fg-ink">
                 {guests.map((g) => g.full_name).join(', ')}
               </div>
             </div>
@@ -293,28 +273,21 @@ function RequestCard({
           {/* Bed assignments — only show for approved */}
           {request.status === 'approved' && byRoom.size > 0 && (
             <div className="mt-3">
-              <div
-                className="text-[10px] fg-mono uppercase tracking-wide mb-1"
-                style={{ color: 'var(--color-muted)' }}
-              >
+              <div className="fg-section-label mb-1">
                 Rooms
               </div>
               <div className="space-y-1">
                 {Array.from(byRoom.entries()).map(([roomName, bedsInRoom]) => (
-                  <div
-                    key={roomName}
-                    className="text-sm"
-                    style={{ color: 'var(--color-ink)' }}
-                  >
-                    🛏 {roomName}{' '}
-                    <span
-                      className="text-xs fg-mono"
-                      style={{ color: 'var(--color-muted)' }}
-                    >
+                  <div key={roomName} className="text-small fg-ink flex items-start gap-1.5">
+                    <Icon icon={BedDouble} size={16} className="fg-muted mt-0.5" />
+                    <span>
+                    {roomName}{' '}
+                    <span className="text-meta fg-muted">
                       ·{' '}
                       {bedsInRoom
                         .map((b) => b.guest_name ?? 'Unassigned')
                         .join(', ')}
+                    </span>
                     </span>
                   </div>
                 ))}
@@ -324,20 +297,15 @@ function RequestCard({
 
           {/* Approved but no beds yet */}
           {request.status === 'approved' && byRoom.size === 0 && (
-            <div
-              className="text-xs fg-mono mt-2"
-              style={{ color: 'var(--color-amber)' }}
-            >
-              ⚠ No beds assigned yet
+            <div className="text-meta fg-tone-amber mt-2 flex items-center gap-1.5">
+              <Icon icon={TriangleAlert} size={14} />
+              No beds assigned yet
               {isAdmin && ' — open in panel to assign'}
             </div>
           )}
 
           {request.notes && (
-            <p
-              className="text-sm mt-3 italic"
-              style={{ color: 'var(--color-muted)' }}
-            >
+            <p className="text-small mt-3 italic fg-muted">
               &ldquo;{request.notes}&rdquo;
             </p>
           )}
@@ -359,15 +327,11 @@ function RequestCard({
           {cardIsClickable && (
             <span
               aria-hidden
-              className="fg-btn-ghost text-xs"
-              style={{
-                width: 'auto',
-                padding: '6px 12px',
-                opacity: 0.8,
-                pointerEvents: 'none',
-              }}
+              className="text-meta fg-muted inline-flex items-center gap-1"
+              style={{ pointerEvents: 'none' }}
             >
-              Open in panel →
+              Open in panel
+              <Icon icon={ArrowRight} size={14} />
             </span>
           )}
 

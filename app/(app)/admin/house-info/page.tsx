@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { PageHeader, SubmitButton } from '@/components/ui'
 import { requireAdmin } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import {
@@ -64,26 +64,12 @@ export default async function HouseInfoPage({
 
   return (
     <div className="max-w-2xl">
-      <div className="mb-8">
-        <Link
-          href="/admin/team"
-          className="text-sm fg-mono mb-2 inline-block"
-          style={{ color: 'var(--color-muted)' }}
-        >
-          ← Back to admin
-        </Link>
-        <h1
-          className="text-3xl mb-2"
-          style={{ fontFamily: 'var(--font-serif)', color: 'var(--color-ink)' }}
-        >
-          House info
-        </h1>
-        <p className="text-sm fg-mono" style={{ color: 'var(--color-muted)' }}>
-          Shown on the guest arrival packet (each approved booking gets a
-          shareable URL with this info). Update once, applies to every
-          future booking.
-        </p>
-      </div>
+      <PageHeader
+        back={{ href: '/admin/team', label: 'Admin' }}
+        eyebrow="Admin"
+        title="House info"
+        description="Shown on the guest arrival packet (each approved booking gets a shareable URL with this info). Update once, applies to every future booking."
+      />
 
       {saved && <div className="fg-msg-success mb-6">Saved.</div>}
       {error && <div className="fg-msg-error mb-6">{error}</div>}
@@ -122,21 +108,14 @@ export default async function HouseInfoPage({
                 />
               )}
               {HINTS[key] && (
-                <p
-                  className="text-xs fg-mono mt-1"
-                  style={{ color: 'var(--color-muted)' }}
-                >
-                  {HINTS[key]}
-                </p>
+                <p className="fg-helptext mt-1">{HINTS[key]}</p>
               )}
             </div>
           )
         })}
 
         <div className="pt-2">
-          <button type="submit" className="fg-btn-primary">
-            Save house info
-          </button>
+          <SubmitButton>Save house info</SubmitButton>
         </div>
       </form>
     </div>

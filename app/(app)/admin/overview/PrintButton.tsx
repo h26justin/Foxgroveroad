@@ -1,5 +1,8 @@
 'use client'
 
+import { Printer } from 'lucide-react'
+import { Button, Icon } from '@/components/ui'
+
 /**
  * Triggers the browser's print dialog. From there the user can pick
  * "Save as PDF" as the destination on any modern browser/OS.
@@ -9,13 +12,14 @@
  */
 export default function PrintButton() {
   return (
-    <button
-      type="button"
+    <Button
+      variant="gold"
+      size="sm"
+      className="print-hide"
+      icon={<Icon icon={Printer} size={16} />}
       onClick={() => window.print()}
-      className="fg-btn-gold print-hide"
-      style={{ width: 'auto', padding: '8px 16px' }}
     >
       Save as PDF
-    </button>
+    </Button>
   )
 }

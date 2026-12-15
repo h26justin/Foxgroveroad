@@ -40,10 +40,10 @@ export async function inviteUser(
   let admin
   try {
     admin = createAdminClient()
-  } catch (e: any) {
+  } catch (e) {
     return {
       error:
-        e?.message ??
+        (e instanceof Error ? e.message : null) ??
         'Service role key not configured. Add SUPABASE_SERVICE_ROLE_KEY in Vercel.',
     }
   }

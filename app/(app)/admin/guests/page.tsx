@@ -4,6 +4,43 @@ import { requireProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { isFeatureEnabled } from '@/lib/feature-flags'
 import AddGuestButton from './AddGuestButton'
+import {
+  BedDouble,
+  ChevronRight,
+  Link2,
+  MessageCircle,
+  Backpack,
+  TriangleAlert,
+  Users,
+  UtensilsCrossed,
+  type LucideIcon,
+} from 'lucide-react'
+import { EmptyState, Icon, PageHeader } from '@/components/ui'
+
+type GuestRow = {
+  id: string
+  full_name: string
+  linked_profile_id: string | null
+  dietary_notes: string | null
+  allergies: string | null
+  room_preference: string | null
+  things_they_bring: string | null
+  general_notes: string | null
+  profiles: { role: string | null; phone: string | null } | null
+}
+type StayRow = { guest_id: string; check_in: string; check_out: string; status: string }
+type RequestRow = { requested_by: string; check_in: string; status: string }
+type ProfileRow = { id: string; full_name: string; role: string }
+
+function hasAnyNotes(g: GuestRow): boolean {
+  return Boolean(
+    g.dietary_notes ||
+      g.allergies ||
+      g.room_preference ||
+      g.things_they_bring ||
+      g.general_notes,
+  )
+}
 
 export const revalidate = 30
 
@@ -27,14 +64,14 @@ export default async function GuestsIndexPage() {
     )
     .order('full_name')
 
-  const guests = (guestsRaw as any[]) ?? []
+  const guests = (guestsRaw ?? []) as unknown as GuestRow[]
   const guestIds = guests.map((g) => g.id)
 
   // Count stays per guest from bookings.guest_id, plus from
   // booking_requests.requested_by → profile → guest link for the
   // legacy "this is the requester's record" pattern.
   // For simplicity, we count direct guest_id matches first.
-  let stayCounts: Record<string, { total: number; upcoming: number; lastStay: string | null }> = {}
+  const stayCounts: Record<string, { total: number; upcoming: number; lastStay: string | null }> = {}
   if (guestIds.length > 0) {
     const todayISO = new Date().toISOString().slice(0, 10)
     const { data: bookingRows } = await supabase
@@ -42,7 +79,7 @@ export default async function GuestsIndexPage() {
       .select('guest_id, check_in, check_out, status')
       .in('guest_id', guestIds)
       .eq('status', 'approved')
-    for (const b of (bookingRows as any[]) ?? []) {
+    for (const b of (bookingRows ?? []) as StayRow[]) {
       const cur = stayCounts[b.guest_id] ?? {
         total: 0,
         upcoming: 0,
@@ -60,13 +97,13 @@ export default async function GuestsIndexPage() {
     // account holders show stays even before bed-pill linking is built.
     const linkedGuests = guests.filter((g) => g.linked_profile_id)
     if (linkedGuests.length > 0) {
-      const linkedProfileIds = linkedGuests.map((g) => g.linked_profile_id)
+      const linkedProfileIds = linkedGuests.map((g) => g.linked_profile_id as string)
       const { data: reqRows } = await supabase
         .from('booking_requests')
         .select('requested_by, check_in, status')
         .in('requested_by', linkedProfileIds)
         .eq('status', 'approved')
-      for (const r of (reqRows as any[]) ?? []) {
+      for (const r of (reqRows ?? []) as RequestRow[]) {
         const guest = linkedGuests.find(
           (g) => g.linked_profile_id === r.requested_by,
         )
@@ -96,51 +133,25 @@ export default async function GuestsIndexPage() {
     .select('id, full_name, role')
     .in('role', ['admin', 'family'])
     .order('full_name')
-  const linkableProfiles = ((allProfiles as any[]) ?? []).filter(
+  const linkableProfiles = ((allProfiles ?? []) as ProfileRow[]).filter(
     (p) => !linkedProfileIds.has(p.id),
   )
 
-  function hasAnyNotes(g: any): boolean {
-    return Boolean(
-      g.dietary_notes ||
-        g.allergies ||
-        g.room_preference ||
-        g.things_they_bring ||
-        g.general_notes,
-    )
-  }
-
   return (
     <div>
-      <div className="flex items-start justify-between gap-4 mb-6 flex-wrap">
-        <div>
-          <h1
-            className="text-3xl mb-1"
-            style={{
-              fontFamily: 'var(--font-serif)',
-              color: 'var(--color-ink)',
-            }}
-          >
-            Guests
-          </h1>
-          <p
-            className="text-sm fg-mono"
-            style={{ color: 'var(--color-muted)' }}
-          >
-            Notes and stay history for everyone who stays at the house.
-            Add anyone — they don&apos;t need an account.
-          </p>
-        </div>
-        <AddGuestButton linkableProfiles={linkableProfiles} />
-      </div>
+      <PageHeader
+        eyebrow="Admin"
+        title="Guests"
+        description="Notes and stay history for everyone who stays at the house. Add anyone — they don’t need an account."
+        actions={<AddGuestButton linkableProfiles={linkableProfiles} />}
+      />
 
       {guests.length === 0 ? (
-        <div className="fg-card p-8 text-center">
-          <p className="text-sm" style={{ color: 'var(--color-muted)' }}>
-            No guests recorded yet. Click &ldquo;+ Add guest&rdquo; to add the
-            first one.
-          </p>
-        </div>
+        <EmptyState
+          icon={Users}
+          title="No guests recorded yet"
+          body="Use “Add guest” to add the first one."
+        />
       ) : (
         <div className="space-y-3">
           {guests.map((g) => {
@@ -149,12 +160,12 @@ export default async function GuestsIndexPage() {
               upcoming: 0,
               lastStay: null,
             }
-            const flags: string[] = []
-            if (g.allergies) flags.push('⚠ allergies')
-            if (g.dietary_notes) flags.push('🍴 dietary')
-            if (g.room_preference) flags.push('🛏 room')
-            if (g.things_they_bring) flags.push('🎒 brings')
-            if (g.general_notes) flags.push('💭 notes')
+            const flags: { icon: LucideIcon; label: string; warn?: boolean }[] = []
+            if (g.allergies) flags.push({ icon: TriangleAlert, label: 'allergies', warn: true })
+            if (g.dietary_notes) flags.push({ icon: UtensilsCrossed, label: 'dietary' })
+            if (g.room_preference) flags.push({ icon: BedDouble, label: 'room' })
+            if (g.things_they_bring) flags.push({ icon: Backpack, label: 'brings' })
+            if (g.general_notes) flags.push({ icon: MessageCircle, label: 'notes' })
 
             return (
               <Link
@@ -165,47 +176,36 @@ export default async function GuestsIndexPage() {
                 <div className="flex items-start justify-between gap-3 flex-wrap">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 mb-1 flex-wrap">
-                      <span
-                        className="text-base"
-                        style={{
-                          fontFamily: 'var(--font-serif)',
-                          color: 'var(--color-ink)',
-                        }}
-                      >
-                        {g.full_name}
-                      </span>
+                      <h2 className="text-lead fg-ink">{g.full_name}</h2>
                       {g.linked_profile_id && (
-                        <span
-                          className="fg-pill text-xs"
-                          style={{
-                            background: 'var(--color-warm)',
-                            color: 'var(--color-muted)',
-                          }}
-                        >
-                          🔗 has account ·{' '}
-                          {(g.profiles as any)?.role ?? 'member'}
+                        <span className="fg-pill fg-pill-muted fg-pill-icon">
+                          <Icon icon={Link2} size={12} />
+                          has account · {g.profiles?.role ?? 'member'}
                         </span>
                       )}
                       {!hasAnyNotes(g) && (
                         <span
-                          className="text-xs fg-mono"
-                          style={{ color: 'var(--color-muted)' }}
+                          className="text-meta fg-muted"
                         >
                           no notes yet
                         </span>
                       )}
                     </div>
                     {flags.length > 0 && (
-                      <div
-                        className="text-xs fg-mono mt-1"
-                        style={{ color: 'var(--color-muted)' }}
-                      >
-                        {flags.join(' · ')}
-                      </div>
+                      <ul className="text-meta mt-1 fg-muted flex flex-wrap gap-x-3 gap-y-1">
+                        {flags.map((f) => (
+                          <li
+                            key={f.label}
+                            className={`inline-flex items-center gap-1${f.warn ? ' fg-tone-amber' : ''}`}
+                          >
+                            <Icon icon={f.icon} size={14} />
+                            {f.label}
+                          </li>
+                        ))}
+                      </ul>
                     )}
                     <div
-                      className="text-xs fg-mono mt-1"
-                      style={{ color: 'var(--color-muted)' }}
+                      className="text-meta mt-1 fg-muted"
                     >
                       {s.total} stay{s.total === 1 ? '' : 's'}
                       {s.upcoming > 0 && ` · ${s.upcoming} upcoming`}
@@ -219,12 +219,7 @@ export default async function GuestsIndexPage() {
                         })}`}
                     </div>
                   </div>
-                  <span
-                    className="text-xs fg-mono"
-                    style={{ color: 'var(--color-muted)' }}
-                  >
-                    →
-                  </span>
+                  <Icon icon={ChevronRight} size={18} className="fg-muted shrink-0 self-center" />
                 </div>
               </Link>
             )

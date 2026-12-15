@@ -2,6 +2,8 @@
 
 import { useState, useTransition, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
+import { ChevronLeft, ChevronRight, MessageSquare, Pencil, Trash2, TriangleAlert, Wallet } from 'lucide-react'
+import { Button, EmptyState, Icon, PageHeader, useConfirm, useToast } from '@/components/ui'
 import { submitWeekHours, updatePayRates, deleteWeekHours } from './actions'
 
 type Rates = {
@@ -85,6 +87,8 @@ export default function PayClient({
 }) {
   const router = useRouter()
   const [, startTransition] = useTransition()
+  const confirm = useConfirm()
+  const toast = useToast()
 
   // Form state for new/edit week
   const [weekStart, setWeekStart] = useState(mostRecentMondayISO())
@@ -214,55 +218,38 @@ export default function PayClient({
   }
 
   async function handleDeleteWeek(week: Week) {
-    if (
-      !confirm(
-        `Delete the hours logged for ${formatWeekRange(week.week_start_date)}? This cannot be undone.`
-      )
-    )
-      return
+    const ok = await confirm({
+      title: `Delete the hours logged for ${formatWeekRange(week.week_start_date)}?`,
+      body: 'This cannot be undone.',
+      confirmLabel: 'Delete',
+      tone: 'danger',
+    })
+    if (!ok) return
     setBusy(true)
     const result = await deleteWeekHours(week.week_start_date)
     setBusy(false)
     if (result.error) {
-      alert(result.error)
+      toast.error(result.error)
       return
     }
+    toast.success('Week deleted')
     startTransition(() => router.refresh())
   }
 
   return (
     <div>
-      {/* Header */}
-      <div className="mb-6">
-        <h1
-          className="text-3xl mb-1"
-          style={{ fontFamily: 'var(--font-serif)', color: 'var(--color-ink)' }}
-        >
-          Pay
-        </h1>
-        <p
-          className="text-sm fg-mono"
-          style={{ color: 'var(--color-muted)' }}
-        >
-          Log cleaner hours each week and track total spend.
-        </p>
-      </div>
+      <PageHeader title="Pay" description="Log cleaner hours each week and track total spend." />
 
       {/* Current rates summary + edit */}
       <section className="fg-card p-4 mb-6">
         <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
-          <h2 className="fg-section-label" style={{ marginBottom: 0 }}>
+          <h2 className="fg-section-title" style={{ marginBottom: 0 }}>
             Current rates
           </h2>
           {!editingRates && (
-            <button
-              type="button"
-              onClick={() => setEditingRates(true)}
-              className="fg-btn-ghost text-xs"
-              style={{ width: 'auto', padding: '6px 12px' }}
-            >
+            <Button variant="ghost" size="sm" onClick={() => setEditingRates(true)} icon={<Icon icon={Pencil} size={16} />}>
               Edit rates
-            </button>
+            </Button>
           )}
         </div>
 
@@ -279,8 +266,11 @@ export default function PayClient({
           <div className="space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="fg-label">Linda hourly (£)</label>
+                <label className="fg-label" htmlFor="rate-linda">
+                  Linda hourly (£)
+                </label>
                 <input
+                  id="rate-linda"
                   type="number"
                   step="0.01"
                   min="0"
@@ -290,8 +280,11 @@ export default function PayClient({
                 />
               </div>
               <div>
-                <label className="fg-label">Sam hourly (£)</label>
+                <label className="fg-label" htmlFor="rate-sam">
+                  Sam hourly (£)
+                </label>
                 <input
+                  id="rate-sam"
                   type="number"
                   step="0.01"
                   min="0"
@@ -301,8 +294,11 @@ export default function PayClient({
                 />
               </div>
               <div>
-                <label className="fg-label">Linda bonus per Sam-hour (£)</label>
+                <label className="fg-label" htmlFor="rate-bonus">
+                  Linda bonus per Sam-hour (£)
+                </label>
                 <input
+                  id="rate-bonus"
                   type="number"
                   step="0.01"
                   min="0"
@@ -313,22 +309,16 @@ export default function PayClient({
               </div>
             </div>
             {ratesError && <div className="fg-msg-error">{ratesError}</div>}
-            <p className="text-xs fg-mono" style={{ color: 'var(--color-muted)' }}>
+            <p className="text-meta fg-muted">
               Past weeks keep their original rates. Only future submissions
               use the new ones.
             </p>
             <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={handleSaveRates}
-                disabled={busy}
-                className="fg-btn-gold"
-                style={{ width: 'auto', padding: '8px 18px' }}
-              >
-                {busy ? 'Saving…' : 'Save rates'}
-              </button>
-              <button
-                type="button"
+              <Button variant="gold" onClick={handleSaveRates} loading={busy}>
+                Save rates
+              </Button>
+              <Button
+                variant="ghost"
                 onClick={() => {
                   setEditingRates(false)
                   setRateLinda(String(currentRates.linda_hourly))
@@ -337,11 +327,9 @@ export default function PayClient({
                   setRatesError(null)
                 }}
                 disabled={busy}
-                className="fg-btn-ghost"
-                style={{ width: 'auto', padding: '8px 14px' }}
               >
                 Cancel
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -349,108 +337,71 @@ export default function PayClient({
 
       {/* Log a week */}
       <section className="fg-card p-4 mb-6">
-        <h2 className="fg-section-label mb-3">
-          {existingForWeek ? 'Edit week' : 'Log a week'}
-        </h2>
+        <h2 className="fg-section-title">{existingForWeek ? 'Edit week' : 'Log a week'}</h2>
 
         {/* v43: one-line summary of the rates the hours below will be
             multiplied by. Saves admin from having to open the rates
             editor just to check what's current. */}
         <div
-          className="mb-4 text-xs flex items-baseline gap-2 flex-wrap"
-          style={{
-            color: 'var(--color-muted)',
-            padding: '8px 10px',
-            background: 'var(--color-cream)',
-            borderRadius: 6,
-            border: '1px solid var(--color-warm)',
-          }}
+          className="mb-4 text-meta flex items-center gap-2 flex-wrap fg-muted rounded-[10px] px-3 py-1"
+          style={{ background: 'var(--color-neutral-soft)' }}
         >
-          <span className="fg-mono">Rates:</span>
-          <span style={{ color: 'var(--color-ink)' }}>
+          <span>Rates:</span>
+          <span className="fg-ink fg-num">
             Linda {formatGBP(currentRates.linda_hourly)}/h
           </span>
           <span aria-hidden>·</span>
-          <span style={{ color: 'var(--color-ink)' }}>
+          <span className="fg-ink fg-num">
             Sam {formatGBP(currentRates.sam_hourly)}/h
           </span>
           <span aria-hidden>·</span>
-          <span style={{ color: 'var(--color-ink)' }}>
+          <span className="fg-ink fg-num">
             +{formatGBP(currentRates.linda_bonus_per_sam_hour)}/h Linda bonus per Sam-hour
           </span>
-          <button
-            type="button"
-            onClick={() => setEditingRates(!editingRates)}
-            className="fg-btn-ghost text-xs"
-            style={{
-              width: 'auto',
-              padding: '2px 8px',
-              marginLeft: 'auto',
-            }}
-          >
+          <Button variant="subtle" size="sm" onClick={() => setEditingRates(!editingRates)} className="ml-auto">
             {editingRates ? 'Hide rates' : 'Edit rates'}
-          </button>
+          </Button>
         </div>
 
         {/* Week selector */}
         <div className="mb-4">
-          <label className="fg-label">Week starting (Monday)</label>
+          <label className="fg-label" htmlFor="pay-week-start">
+            Week starting (Monday)
+          </label>
           <div className="flex items-center gap-2 flex-wrap">
-            <button
-              type="button"
-              onClick={() => shiftWeek(-1)}
-              className="fg-btn-ghost text-xs"
-              style={{ width: 'auto', padding: '8px 10px' }}
-              aria-label="Previous week"
-            >
-              ‹
-            </button>
+            <Button variant="ghost" iconOnly onClick={() => shiftWeek(-1)} aria-label="Previous week">
+              <Icon icon={ChevronLeft} size={18} />
+            </Button>
             <input
+              id="pay-week-start"
               type="date"
               value={weekStart}
               onChange={(e) => setWeekStart(e.target.value)}
               className="fg-input"
               style={{ flex: '0 0 auto', width: 170 }}
             />
-            <button
-              type="button"
-              onClick={() => shiftWeek(1)}
-              className="fg-btn-ghost text-xs"
-              style={{ width: 'auto', padding: '8px 10px' }}
-              aria-label="Next week"
-            >
-              ›
-            </button>
-            <button
-              type="button"
-              onClick={() => setWeekStart(mostRecentMondayISO())}
-              className="fg-btn-ghost text-xs"
-              style={{ width: 'auto', padding: '8px 12px' }}
-            >
+            <Button variant="ghost" iconOnly onClick={() => shiftWeek(1)} aria-label="Next week">
+              <Icon icon={ChevronRight} size={18} />
+            </Button>
+            <Button variant="ghost" onClick={() => setWeekStart(mostRecentMondayISO())}>
               This week
-            </button>
+            </Button>
           </div>
           <div
-            className="text-xs fg-mono mt-1"
-            style={{ color: 'var(--color-muted)' }}
+            className="text-meta mt-1 fg-muted"
           >
             {formatWeekRange(weekStart)}
           </div>
           {existingForWeek && (
-            <div
-              className="text-xs fg-mono mt-2"
-              style={{ color: 'var(--color-amber)' }}
-            >
-              ⚠ This week already has hours logged.{' '}
-              <button
-                type="button"
-                onClick={loadFromExisting}
-                className="underline"
-                style={{ color: 'var(--color-blue)' }}
-              >
-                Load existing values
-              </button>
-              , then submitting will overwrite.
+            <div className="fg-callout fg-callout--warn mt-2">
+              <Icon icon={TriangleAlert} size={16} />
+              <div>
+                This week already has hours logged.{' '}
+                <button type="button" onClick={loadFromExisting} className="fg-link">
+                  Load existing values
+                </button>
+                , then submitting will overwrite.
+              </div>
             </div>
           )}
         </div>
@@ -458,8 +409,11 @@ export default function PayClient({
         {/* Hours inputs */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
           <div>
-            <label className="fg-label">Linda's hours</label>
+            <label className="fg-label" htmlFor="pay-linda-hours">
+              Linda&rsquo;s hours
+            </label>
             <input
+              id="pay-linda-hours"
               type="number"
               step="0.25"
               min="0"
@@ -471,8 +425,11 @@ export default function PayClient({
             />
           </div>
           <div>
-            <label className="fg-label">Sam's hours</label>
+            <label className="fg-label" htmlFor="pay-sam-hours">
+              Sam&rsquo;s hours
+            </label>
             <input
+              id="pay-sam-hours"
               type="number"
               step="0.25"
               min="0"
@@ -486,8 +443,11 @@ export default function PayClient({
         </div>
 
         <div className="mb-3">
-          <label className="fg-label">Notes (optional)</label>
+          <label className="fg-label" htmlFor="pay-notes">
+            Notes (optional)
+          </label>
           <textarea
+            id="pay-notes"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             rows={2}
@@ -501,18 +461,10 @@ export default function PayClient({
         {(Number(lindaHoursStr) > 0 || Number(samHoursStr) > 0) && (
           <div
             className="fg-card p-3 mb-3"
-            style={{
-              background: 'rgba(168, 134, 46, 0.06)',
-              borderColor: 'rgba(168, 134, 46, 0.25)',
-            }}
+            style={{ background: 'var(--color-gold-tint)', borderColor: 'var(--color-gold-border)' }}
           >
-            <div
-              className="text-xs fg-mono mb-2"
-              style={{ color: 'var(--color-muted)' }}
-            >
-              ESTIMATED PAY
-            </div>
-            <div className="space-y-1 text-sm">
+            <div className="fg-section-label mb-2">Estimated pay</div>
+            <div className="space-y-1 text-small">
               <PayLine
                 label={`Linda — ${Number(lindaHoursStr) || 0} hrs × £${currentRates.linda_hourly}`}
                 value={formatGBP(livePreview.lindaBase)}
@@ -528,7 +480,7 @@ export default function PayClient({
                 value={formatGBP(livePreview.samPay)}
               />
               <div
-                style={{ borderTop: '1px solid var(--color-warm)', marginTop: 6, paddingTop: 6 }}
+                style={{ borderTop: '1px solid var(--color-border)', marginTop: 6, paddingTop: 6 }}
               >
                 <PayLine label="Linda total" value={formatGBP(livePreview.lindaPay)} bold />
                 <PayLine label="Sam total"   value={formatGBP(livePreview.samPay)} bold />
@@ -546,28 +498,15 @@ export default function PayClient({
         {logError && <div className="fg-msg-error mb-3">{logError}</div>}
         {logSuccess && <div className="fg-msg-success mb-3">{logSuccess}</div>}
 
-        <button
-          type="button"
-          onClick={handleSubmit}
-          disabled={busy}
-          className="fg-btn-gold"
-          style={{ width: 'auto', padding: '8px 18px' }}
-        >
-          {busy
-            ? 'Saving…'
-            : existingForWeek
-              ? 'Overwrite week'
-              : 'Log week'}
-        </button>
+        <Button variant="gold" onClick={handleSubmit} loading={busy}>
+          {existingForWeek ? 'Overwrite week' : 'Log week'}
+        </Button>
       </section>
 
       {/* Totals */}
       {weeks.length > 0 && (
-        <section
-          className="fg-card p-4 mb-6"
-          style={{ background: 'var(--color-card)' }}
-        >
-          <h2 className="fg-section-label mb-3">Total to date</h2>
+        <section className="fg-card p-4 mb-6" style={{ background: 'var(--color-card)' }}>
+          <h2 className="fg-section-title">Total to date</h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <RateDisplay
               label={`Linda (${totalLogged.lindaHours.toFixed(2)} hrs)`}
@@ -587,13 +526,9 @@ export default function PayClient({
 
       {/* Past weeks */}
       <section>
-        <h2 className="fg-section-label mb-3">Logged weeks</h2>
+        <h2 className="fg-section-title">Logged weeks</h2>
         {weeks.length === 0 ? (
-          <div className="fg-card p-8 text-center">
-            <p className="text-sm" style={{ color: 'var(--color-muted)' }}>
-              No weeks logged yet. Use the form above.
-            </p>
-          </div>
+          <EmptyState icon={Wallet} compact headingLevel={3} title="No weeks logged yet" body="Use the form above." />
         ) : (
           <div className="space-y-2">
             {weeks.map((w) => {
@@ -606,18 +541,9 @@ export default function PayClient({
                 <div key={w.id} className="fg-card p-4">
                   <div className="flex items-start justify-between gap-3 flex-wrap mb-2">
                     <div className="min-w-0 flex-1">
+                      <h3 className="text-lead fg-ink">{formatWeekRange(w.week_start_date)}</h3>
                       <div
-                        className="text-base"
-                        style={{
-                          fontFamily: 'var(--font-serif)',
-                          color: 'var(--color-ink)',
-                        }}
-                      >
-                        {formatWeekRange(w.week_start_date)}
-                      </div>
-                      <div
-                        className="text-xs fg-mono mt-1"
-                        style={{ color: 'var(--color-muted)' }}
+                        className="text-meta mt-1 fg-muted"
                       >
                         Linda {w.linda_hours} hrs · Sam {w.sam_hours} hrs ·
                         rates £{w.linda_hourly_at_submit}/£
@@ -627,18 +553,9 @@ export default function PayClient({
                       </div>
                     </div>
                     <div className="text-right">
+                      <div className="text-lead font-semibold fg-ink fg-num">{formatGBP(pay.total)}</div>
                       <div
-                        className="text-lg"
-                        style={{
-                          fontFamily: 'var(--font-serif)',
-                          color: 'var(--color-ink)',
-                        }}
-                      >
-                        {formatGBP(pay.total)}
-                      </div>
-                      <div
-                        className="text-xs fg-mono"
-                        style={{ color: 'var(--color-muted)' }}
+                        className="text-meta fg-muted"
                       >
                         L {formatGBP(pay.lindaPay)} · S{' '}
                         {formatGBP(pay.samPay)}
@@ -647,18 +564,18 @@ export default function PayClient({
                   </div>
                   {w.notes && (
                     <div
-                      className="text-xs px-3 py-2 mt-2 rounded"
-                      style={{
-                        background: 'var(--color-cream)',
-                        color: 'var(--color-ink)',
-                      }}
+                      className="text-small px-3 py-2 mt-2 rounded-[10px] fg-ink flex items-start gap-2"
+                      style={{ background: 'var(--color-neutral-soft)' }}
                     >
-                      💬 {w.notes}
+                      <Icon icon={MessageSquare} size={14} className="fg-muted mt-0.5" />
+                      <span>{w.notes}</span>
                     </div>
                   )}
                   <div className="flex gap-2 mt-2 flex-wrap">
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      icon={<Icon icon={Pencil} size={16} />}
                       onClick={() => {
                         setWeekStart(w.week_start_date)
                         setLindaHoursStr(String(w.linda_hours))
@@ -666,23 +583,17 @@ export default function PayClient({
                         setNotes(w.notes ?? '')
                         window.scrollTo({ top: 0, behavior: 'smooth' })
                       }}
-                      className="fg-btn-ghost text-xs"
-                      style={{ width: 'auto', padding: '6px 12px' }}
                     >
                       Edit
-                    </button>
-                    <button
-                      type="button"
+                    </Button>
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      icon={<Icon icon={Trash2} size={16} />}
                       onClick={() => handleDeleteWeek(w)}
-                      className="fg-btn-ghost text-xs"
-                      style={{
-                        width: 'auto',
-                        padding: '6px 12px',
-                        color: 'var(--color-red)',
-                      }}
                     >
                       Delete
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )
@@ -697,21 +608,8 @@ export default function PayClient({
 function RateDisplay({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <div
-        className="text-xs fg-mono"
-        style={{ color: 'var(--color-muted)' }}
-      >
-        {label}
-      </div>
-      <div
-        className="text-xl"
-        style={{
-          fontFamily: 'var(--font-serif)',
-          color: 'var(--color-ink)',
-        }}
-      >
-        {value}
-      </div>
+      <div className="text-meta fg-muted">{label}</div>
+      <div className="text-title font-semibold fg-ink fg-num">{value}</div>
     </div>
   )
 }
@@ -732,18 +630,11 @@ function PayLine({
       className="flex items-baseline justify-between gap-2"
       style={{
         fontWeight: bold ? 600 : 400,
-        color: emphasis ? 'var(--color-gold)' : 'var(--color-ink)',
+        color: emphasis ? 'var(--color-gold-text)' : 'var(--color-ink)',
       }}
     >
-      <span
-        className="text-xs fg-mono"
-        style={{ color: emphasis ? 'var(--color-gold)' : 'var(--color-muted)' }}
-      >
-        {label}
-      </span>
-      <span style={{ fontFamily: emphasis ? 'var(--font-serif)' : 'inherit' }}>
-        {value}
-      </span>
+      <span className={`text-meta ${emphasis ? 'fg-tone-gold' : 'fg-muted'}`}>{label}</span>
+      <span className="fg-num">{value}</span>
     </div>
   )
 }

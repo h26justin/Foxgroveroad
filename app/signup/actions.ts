@@ -57,7 +57,7 @@ export async function signup(formData: FormData) {
             id: userId,
             full_name: fullName,
             role: 'pending',
-          } as any,
+          },
           { onConflict: 'id' },
         )
 

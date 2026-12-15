@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import Link from 'next/link'
+import { PageHeader } from '@/components/ui'
 import { requireProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { todayISO } from '@/lib/dates'
@@ -28,42 +28,22 @@ export default async function AdminPlantsPage() {
       .limit(200),
   ])
 
-  const plants = ((plantsRes.data as any[]) ?? []) as Plant[]
-  const waterings = ((wateringsRes.data as any[]) ?? []) as PlantWatering[]
+  const plants = (plantsRes.data ?? []) as Plant[]
+  const waterings = (wateringsRes.data ?? []) as PlantWatering[]
   const annotated = annotatePlants(plants, waterings, today)
 
   return (
     <div>
-      <div style={{ marginBottom: 16 }}>
-        <Link
-          href="/dashboard"
-          className="fg-btn-ghost"
-          style={{ width: 'auto', padding: '6px 12px', fontSize: 13 }}
-        >
-          ← Dashboard
-        </Link>
-      </div>
-      <h1
-        style={{
-          fontFamily: 'var(--font-serif)',
-          fontSize: 28,
-          color: 'var(--color-ink)',
-          marginBottom: 8,
-        }}
-      >
-        Plants
-      </h1>
-      <p
-        className="fg-mono"
-        style={{
-          color: 'var(--color-muted)',
-          fontSize: 12,
-          marginBottom: 24,
-        }}
-      >
-        {plants.length} plant{plants.length === 1 ? '' : 's'}. Cleaners see this
-        list under the House (global) room on the housekeeping page.
-      </p>
+      <PageHeader
+        back={{ href: '/dashboard', label: 'Dashboard' }}
+        title="Plants"
+        description={
+          <>
+            {plants.length} plant{plants.length === 1 ? '' : 's'}. Cleaners see this list under the House (global) room
+            on the housekeeping page.
+          </>
+        }
+      />
       <PlantsAdminClient initialPlants={annotated} />
     </div>
   )

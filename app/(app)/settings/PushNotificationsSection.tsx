@@ -1,7 +1,15 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { BellRing, CircleCheck, Send } from 'lucide-react'
+import { Button, Icon, useToast } from '@/components/ui'
 import { subscribePush, unsubscribePush, sendTestPush } from '../push/actions'
+
+type NavigatorExtras = Navigator & { maxTouchPoints?: number; standalone?: boolean }
+
+function errMsg(err: unknown, fallback: string): string {
+  return err instanceof Error && err.message ? err.message : fallback
+}
 
 type State =
   | { kind: 'loading' }
@@ -30,7 +38,10 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
 export default function PushNotificationsSection() {
   const [state, setState] = useState<State>({ kind: 'loading' })
   const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState<string | null>(null)
+  const toast = useToast()
+  const setMessage = (m: string | null, tone: 'error' | 'success' = 'error') => {
+    if (m) toast[tone](m)
+  }
 
   // ─── Initial state detection ──────────────────────────────────────
   useEffect(() => {
@@ -72,10 +83,10 @@ export default function PushNotificationsSection() {
       const isIOS =
         /iPad|iPhone|iPod/.test(ua) ||
         (navigator.platform === 'MacIntel' &&
-          (navigator as any).maxTouchPoints > 1)
+          ((navigator as NavigatorExtras).maxTouchPoints ?? 0) > 1)
       const isStandalone =
         window.matchMedia?.('(display-mode: standalone)').matches ||
-        (navigator as any).standalone === true
+        (navigator as NavigatorExtras).standalone === true
       if (isIOS && !isStandalone) {
         if (!cancelled) setState({ kind: 'needs-install' })
         return
@@ -103,11 +114,11 @@ export default function PushNotificationsSection() {
             setState({ kind: 'idle' })
           }
         }
-      } catch (err: any) {
+      } catch (err) {
         if (!cancelled) {
           setState({
             kind: 'unsupported',
-            reason: `Service worker failed to register: ${err?.message ?? 'unknown error'}`,
+            reason: `Service worker failed to register: ${errMsg(err, 'unknown error')}`,
           })
         }
       }
@@ -164,9 +175,9 @@ export default function PushNotificationsSection() {
       }
       setState({ kind: 'subscribed', endpoint })
       setBusy(false)
-    } catch (err: any) {
+    } catch (err) {
       setBusy(false)
-      setMessage(err?.message ?? 'Could not enable notifications')
+      setMessage(errMsg(err, 'Could not enable notifications'))
     }
   }
 
@@ -186,9 +197,9 @@ export default function PushNotificationsSection() {
       await unsubscribePush(fd)
       setState({ kind: 'idle' })
       setBusy(false)
-    } catch (err: any) {
+    } catch (err) {
       setBusy(false)
-      setMessage(err?.message ?? 'Could not disable notifications')
+      setMessage(errMsg(err, 'Could not disable notifications'))
     }
   }
 
@@ -202,127 +213,70 @@ export default function PushNotificationsSection() {
       if (result.error) {
         setMessage(result.error)
       } else {
-        setMessage('Test sent — should arrive in a moment.')
+        setMessage('Test sent — should arrive in a moment.', 'success')
       }
-    } catch (err: any) {
+    } catch (err) {
       setBusy(false)
-      setMessage(err?.message ?? 'Failed to send test')
+      setMessage(errMsg(err, 'Failed to send test'))
     }
   }
 
   // ─── Render ───────────────────────────────────────────────────────
   return (
-    <div className="fg-card p-6">
-      <h2 className="fg-section-label" style={{ marginBottom: 8 }}>
+    <section className="fg-card p-6" aria-labelledby="settings-push">
+      <h2 id="settings-push" className="fg-section-title">
         Notifications
       </h2>
 
-      {state.kind === 'loading' && (
-        <p
-          className="text-sm fg-mono"
-          style={{ color: 'var(--color-muted)' }}
-        >
-          Loading…
-        </p>
-      )}
+      {state.kind === 'loading' && <p className="text-small fg-muted">Loading…</p>}
 
-      {state.kind === 'unsupported' && (
-        <p
-          className="text-sm fg-mono"
-          style={{ color: 'var(--color-muted)' }}
-        >
-          {state.reason}
-        </p>
-      )}
+      {state.kind === 'unsupported' && <p className="text-small fg-muted">{state.reason}</p>}
 
       {state.kind === 'needs-install' && (
-        <p
-          className="text-sm"
-          style={{ color: 'var(--color-ink)' }}
-        >
-          Install Foxgrove on your home screen first (see the section
-          above), then open the app from the icon and come back here.
-          iOS only allows notifications for installed apps.
+        <p className="text-small fg-ink">
+          Install Foxgrove on your home screen first (see the section above), then open the app from the icon and
+          come back here. iOS only allows notifications for installed apps.
         </p>
       )}
 
       {state.kind === 'denied' && (
-        <div className="text-sm" style={{ color: 'var(--color-ink)' }}>
+        <div className="text-small fg-ink">
           <p className="mb-2">Notifications are blocked for this app.</p>
-          <p className="fg-mono text-xs" style={{ color: 'var(--color-muted)' }}>
+          <p className="text-meta fg-muted">
             On iPhone: open Settings → Foxgrove → Notifications → Allow.
             <br />
-            On desktop: tap the lock icon next to the URL → Notifications →
-            Allow.
+            On desktop: tap the lock icon next to the URL → Notifications → Allow.
           </p>
         </div>
       )}
 
       {state.kind === 'idle' && (
         <>
-          <p
-            className="text-sm fg-mono mb-3"
-            style={{ color: 'var(--color-muted)' }}
-          >
-            Get a push notification when there's a new task or issue
-            you need to see.
+          <p className="text-small mb-3 fg-muted">
+            Get a push notification when there&rsquo;s a new task or issue you need to see.
           </p>
-          <button
-            type="button"
-            onClick={handleEnable}
-            disabled={busy}
-            className="fg-btn-gold"
-            style={{ width: 'auto', padding: '8px 18px' }}
-          >
-            {busy ? 'Enabling…' : 'Enable notifications'}
-          </button>
+          <Button variant="gold" onClick={handleEnable} loading={busy} icon={<Icon icon={BellRing} size={18} />}>
+            Enable notifications
+          </Button>
         </>
       )}
 
       {state.kind === 'subscribed' && (
         <>
-          <div
-            className="text-sm flex items-center gap-2 mb-4"
-            style={{ color: 'var(--color-green)' }}
-          >
-            <span style={{ fontSize: 20 }}>✓</span>
+          <div className="text-small flex items-center gap-2 mb-4 fg-tone-green">
+            <Icon icon={CircleCheck} size={20} />
             <span>Notifications enabled on this device.</span>
           </div>
           <div className="flex gap-2 flex-wrap">
-            <button
-              type="button"
-              onClick={handleTest}
-              disabled={busy}
-              className="fg-btn-ghost text-xs"
-              style={{ width: 'auto', padding: '6px 12px' }}
-            >
-              {busy ? '…' : 'Send test notification'}
-            </button>
-            <button
-              type="button"
-              onClick={handleDisable}
-              disabled={busy}
-              className="fg-btn-ghost text-xs"
-              style={{
-                width: 'auto',
-                padding: '6px 12px',
-                color: 'var(--color-red)',
-              }}
-            >
+            <Button variant="ghost" size="sm" onClick={handleTest} loading={busy} icon={<Icon icon={Send} size={16} />}>
+              Send test notification
+            </Button>
+            <Button variant="danger" size="sm" onClick={handleDisable} disabled={busy}>
               Disable
-            </button>
+            </Button>
           </div>
         </>
       )}
-
-      {message && (
-        <p
-          className="text-sm fg-mono mt-3"
-          style={{ color: 'var(--color-ink)' }}
-        >
-          {message}
-        </p>
-      )}
-    </div>
+    </section>
   )
 }

@@ -1,15 +1,16 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
+import { useToast } from '@/components/ui'
 
 /**
- * Single-purpose toast with optional Undo. Used by HousekeepingClient
- * (task-complete) and BookingPanel (guest-remove) — same pattern, same
- * styling.
+ * @deprecated Use `useToast()` from `@/components/ui` directly:
+ *   toast.success('Deleted', { onUndo })
  *
- * Auto-dismisses after `dismissAfterMs` (default 8s). onDismiss fires
- * either from the timer or from clicking Undo (the consumer is
- * responsible for clearing toast state after onUndo).
+ * Kept as a thin adapter so existing `<Toast message onUndo onDismiss />`
+ * call sites render through the shared toast region (same styling,
+ * stacking, live-region semantics). It shows one toast when mounted and
+ * forwards Undo / dismissal back to the caller.
  */
 export default function Toast({
   message,
@@ -22,19 +23,27 @@ export default function Toast({
   onDismiss: () => void
   dismissAfterMs?: number
 }) {
+  const toast = useToast()
+  const shown = useRef(false)
+  const onUndoRef = useRef(onUndo)
+  const onDismissRef = useRef(onDismiss)
   useEffect(() => {
-    const t = setTimeout(onDismiss, dismissAfterMs)
-    return () => clearTimeout(t)
-  }, [onDismiss, dismissAfterMs])
+    onUndoRef.current = onUndo
+    onDismissRef.current = onDismiss
+  }, [onUndo, onDismiss])
 
-  return (
-    <div className="fg-toast" role="status" aria-live="polite">
-      <span>{message}</span>
-      {onUndo && (
-        <button type="button" onClick={onUndo} className="fg-toast-undo">
-          Undo
-        </button>
-      )}
-    </div>
-  )
+  useEffect(() => {
+    // Guard against StrictMode's double effect run.
+    if (shown.current) return
+    shown.current = true
+    toast.show({
+      message,
+      tone: 'success',
+      duration: dismissAfterMs,
+      onUndo: onUndoRef.current ? () => onUndoRef.current?.() : undefined,
+      onDismiss: () => onDismissRef.current(),
+    })
+  }, [toast, message, dismissAfterMs])
+
+  return null
 }

@@ -65,7 +65,14 @@ export async function updateTaskTemplate(formData: FormData) {
     redirect(`${back}?error=${encodeURIComponent(sched.error)}`)
   }
 
-  const updatePayload: any = {
+  const updatePayload: {
+    room_id: string
+    name: string
+    frequency_days: number | null
+    is_turnaround: boolean
+    notes: string | null
+    task_kind?: string
+  } = {
     room_id: newRoomId,
     name,
     frequency_days: sched.frequencyDays,

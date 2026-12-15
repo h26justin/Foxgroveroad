@@ -3,6 +3,8 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { inviteUser } from './invite-actions'
+import { Plus } from 'lucide-react'
+import { Button, Icon } from '@/components/ui'
 
 export default function InvitePersonForm() {
   const router = useRouter()
@@ -41,18 +43,18 @@ export default function InvitePersonForm() {
     return (
       <div className="mb-6">
         {success && <div className="fg-msg-success mb-3">{success}</div>}
-        <button
-          type="button"
+        <Button
+          variant="gold"
+          size="sm"
+          icon={<Icon icon={Plus} size={16} />}
           onClick={() => {
             setOpen(true)
             setSuccess(null)
             setError(null)
           }}
-          className="fg-btn-gold text-xs"
-          style={{ width: 'auto', padding: '8px 14px' }}
         >
-          + Invite person
-        </button>
+          Invite person
+        </Button>
       </div>
     )
   }
@@ -61,8 +63,7 @@ export default function InvitePersonForm() {
     <section className="fg-card p-5 mb-6">
       <h2 className="fg-section-label mb-3">Invite a person</h2>
       <p
-        className="text-xs fg-mono mb-4"
-        style={{ color: 'var(--color-muted)' }}
+        className="text-meta mb-4 fg-muted"
       >
         They&apos;ll get a magic-link email to set up their account. Their
         role is set in advance — they can&apos;t change it themselves.
@@ -72,8 +73,9 @@ export default function InvitePersonForm() {
 
       <div className="space-y-3">
         <div>
-          <label className="fg-label">Full name</label>
+          <label className="fg-label" htmlFor="invite-name">Full name</label>
           <input
+            id="invite-name"
             type="text"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
@@ -83,8 +85,9 @@ export default function InvitePersonForm() {
           />
         </div>
         <div>
-          <label className="fg-label">Email</label>
+          <label className="fg-label" htmlFor="invite-email">Email</label>
           <input
+            id="invite-email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -93,8 +96,9 @@ export default function InvitePersonForm() {
           />
         </div>
         <div>
-          <label className="fg-label">Role</label>
+          <label className="fg-label" htmlFor="invite-role">Role</label>
           <select
+            id="invite-role"
             value={role}
             onChange={(e) =>
               setRole(e.target.value as 'admin' | 'cleaner' | 'family')
@@ -108,27 +112,24 @@ export default function InvitePersonForm() {
         </div>
 
         <div className="flex gap-2 flex-wrap">
-          <button
-            type="button"
+          <Button
+            variant="gold"
             onClick={handleSubmit}
+            loading={busy}
             disabled={busy || !email || !fullName}
-            className="fg-btn-gold"
-            style={{ width: 'auto', padding: '8px 18px' }}
           >
-            {busy ? 'Sending…' : 'Send invite'}
-          </button>
-          <button
-            type="button"
+            Send invite
+          </Button>
+          <Button
+            variant="ghost"
             onClick={() => {
               setOpen(false)
               setError(null)
             }}
             disabled={busy}
-            className="fg-btn-ghost"
-            style={{ width: 'auto', padding: '8px 14px' }}
           >
             Cancel
-          </button>
+          </Button>
         </div>
       </div>
     </section>

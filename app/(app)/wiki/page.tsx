@@ -1,12 +1,23 @@
 import Link from 'next/link'
+import { BookOpen, Plus, Star } from 'lucide-react'
 import { requireProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { getUserPrefs } from '@/lib/user-prefs'
 import { redirect } from 'next/navigation'
 import { aiEnabled } from '@/lib/ai/client'
+import { Button, EmptyState, Icon, PageHeader } from '@/components/ui'
 import { AskHouse } from './AskHouse'
 
 export const revalidate = 60
+
+type WikiListRow = {
+  id: string
+  slug: string
+  title: string
+  is_pinned: boolean | null
+  updated_at: string
+  updater: { full_name: string | null } | null
+}
 
 export default async function WikiIndexPage() {
   const [profile, supabase] = await Promise.all([
@@ -23,13 +34,13 @@ export default async function WikiIndexPage() {
     .order('is_pinned', { ascending: false })
     .order('title')
 
-  const pages = ((rows as any[]) ?? []).map((p) => ({
-    id: p.id as string,
-    slug: p.slug as string,
-    title: p.title as string,
+  const pages = ((rows ?? []) as unknown as WikiListRow[]).map((p) => ({
+    id: p.id,
+    slug: p.slug,
+    title: p.title,
     is_pinned: !!p.is_pinned,
-    updated_at: p.updated_at as string,
-    updater_name: (p.updater as any)?.full_name ?? null,
+    updated_at: p.updated_at,
+    updater_name: p.updater?.full_name ?? null,
   }))
 
   const isAdmin = profile.role === 'admin'
@@ -37,99 +48,60 @@ export default async function WikiIndexPage() {
 
   return (
     <div className="max-w-2xl">
-      <div className="flex items-baseline justify-between mb-6 gap-4 flex-wrap">
-        <div>
-          <h1
-            className="text-3xl mb-1"
-            style={{
-              fontFamily: 'var(--font-serif)',
-              color: 'var(--color-ink)',
-            }}
-          >
-            House info
-          </h1>
-          <p
-            className="text-sm fg-mono"
-            style={{ color: 'var(--color-muted)' }}
-          >
-            How to do things in the house. Boiler, alarm, wifi quirks.
-          </p>
-        </div>
-        {isAdmin && (
-          <Link
-            href="/wiki/new"
-            className="fg-btn-gold text-xs"
-            style={{ width: 'auto', padding: '8px 14px' }}
-          >
-            + New page
-          </Link>
-        )}
-      </div>
+      <PageHeader
+        title="House info"
+        description="How to do things in the house. Boiler, alarm, wifi quirks."
+        actions={
+          isAdmin && (
+            <Button href="/wiki/new" variant="gold" icon={<Icon icon={Plus} size={18} />}>
+              New page
+            </Button>
+          )
+        }
+      />
 
       {showAsk && <AskHouse />}
 
       {pages.length === 0 ? (
-        <div
-          className="fg-card p-8 text-center"
-          style={{ color: 'var(--color-muted)' }}
-        >
-          {isAdmin
-            ? 'No pages yet. Click "+ New page" to add your first how-to.'
-            : "Nothing here yet. Ask the admin to add a how-to."}
-        </div>
+        <EmptyState
+          icon={BookOpen}
+          title="No pages yet"
+          body={isAdmin ? 'Add your first how-to — the boiler is a good place to start.' : 'Ask the admin to add a how-to.'}
+          action={
+            isAdmin && (
+              <Button href="/wiki/new" variant="gold" icon={<Icon icon={Plus} size={18} />}>
+                New page
+              </Button>
+            )
+          }
+        />
       ) : (
-        <div className="space-y-2">
+        <ul className="space-y-2">
           {pages.map((p) => (
-            <Link
-              key={p.id}
-              href={`/wiki/${p.slug}`}
-              className="fg-card p-4 block"
-              style={
-                p.is_pinned
-                  ? {
-                      borderLeftWidth: 4,
-                      borderLeftStyle: 'solid',
-                      borderLeftColor: 'var(--color-gold)',
-                    }
-                  : undefined
-              }
-            >
-              <div className="flex items-baseline justify-between gap-3">
-                <span
-                  className="text-base"
-                  style={{
-                    fontFamily: 'var(--font-serif)',
-                    color: 'var(--color-ink)',
-                  }}
-                >
-                  {p.is_pinned && (
-                    <span
-                      style={{
-                        color: 'var(--color-gold)',
-                        marginRight: 6,
-                        fontSize: 11,
-                      }}
-                      title="Pinned"
-                    >
-                      ★
-                    </span>
-                  )}
-                  {p.title}
-                </span>
-                <span
-                  className="text-xs fg-mono shrink-0"
-                  style={{ color: 'var(--color-muted)' }}
-                >
-                  Updated{' '}
-                  {new Date(p.updated_at).toLocaleDateString('en-GB', {
-                    day: 'numeric',
-                    month: 'short',
-                  })}
-                </span>
-              </div>
-            </Link>
+            <li key={p.id}>
+              <Link
+                href={`/wiki/${p.slug}`}
+                className={`fg-card fg-card-hover p-4 block${p.is_pinned ? ' fg-card-accent-gold' : ''}`}
+              >
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-body font-semibold fg-ink inline-flex items-center gap-1.5">
+                    {p.is_pinned && (
+                      <Icon icon={Star} size={14} label="Pinned" className="fg-tone-gold" fill="currentColor" />
+                    )}
+                    {p.title}
+                  </span>
+                  <span className="text-meta shrink-0 fg-muted">
+                    Updated{' '}
+                    {new Date(p.updated_at).toLocaleDateString('en-GB', {
+                      day: 'numeric',
+                      month: 'short',
+                    })}
+                  </span>
+                </div>
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </div>
   )

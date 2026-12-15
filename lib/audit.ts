@@ -1,5 +1,8 @@
 import 'server-only'
 import { createClient } from '@/lib/supabase/server'
+import type { Database, Json } from '@/lib/supabase/database.types'
+
+type AdminAuditInsert = Database['public']['Tables']['admin_audit']['Insert']
 
 /**
  * Append a row to the admin_audit log. Best-effort: never throws.
@@ -27,8 +30,8 @@ export async function logAdminAction(opts: {
       action: opts.action,
       target_kind: opts.targetKind ?? null,
       target_id: opts.targetId ?? null,
-      payload: opts.payload ?? {},
-    } as any)
+      payload: (opts.payload ?? {}) as NonNullable<Json>,
+    } satisfies AdminAuditInsert)
     if (error) {
       console.warn('[audit] insert failed:', error.message)
     }

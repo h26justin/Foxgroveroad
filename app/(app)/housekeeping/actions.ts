@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { createClient } from '@/lib/supabase/server'
+import { createTypedClient } from '@/lib/typed-supabase'
 import { requireRole, APPROVED_ROLES, STAFF_ROLES } from '@/lib/auth'
 
 /**
@@ -24,7 +24,7 @@ export async function markTaskComplete(
     return { error: 'Missing task id' }
   }
 
-  const supabase = await createClient()
+  const supabase = await createTypedClient()
 
   const { data, error } = await supabase
     .from('task_completions')
@@ -41,7 +41,7 @@ export async function markTaskComplete(
 
   revalidatePath('/housekeeping')
   revalidatePath('/dashboard')
-  return { completionId: (data as any)?.id }
+  return { completionId: data?.id }
 }
 
 /**
@@ -57,7 +57,7 @@ export async function undoTaskComplete(
     return { error: 'Missing completion id' }
   }
 
-  const supabase = await createClient()
+  const supabase = await createTypedClient()
   const { error } = await supabase
     .from('task_completions')
     .delete()
@@ -81,7 +81,7 @@ export async function saveRoomOrder(
   orderedRoomIds: string[]
 ): Promise<{ ok?: true; error?: string }> {
   const profile = await requireRole(APPROVED_ROLES)
-  const supabase = await createClient()
+  const supabase = await createTypedClient()
 
   // Wipe their existing ordering
   const { error: delErr } = await supabase

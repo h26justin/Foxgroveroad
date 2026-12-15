@@ -1,8 +1,22 @@
-import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { requireProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import GuestDetailClient from './GuestDetailClient'
+
+type GuestRow = {
+  id: string
+  full_name: string
+  linked_profile_id: string | null
+  dietary_notes: string | null
+  allergies: string | null
+  room_preference: string | null
+  things_they_bring: string | null
+  general_notes: string | null
+  profiles: { id: string; full_name: string; role: string; phone: string | null } | null
+}
+type BedBookingRow = { id: string; request_id: string | null; check_in: string; check_out: string; status: string }
+type RequestRow = { id: string; check_in: string; check_out: string; status: string; notes: string | null }
+type ProfileRow = { id: string; full_name: string; role: string }
 
 export const revalidate = 30
 
@@ -31,7 +45,7 @@ export default async function GuestDetailPage({
     .single()
 
   if (guestErr || !guestRow) notFound()
-  const guest = guestRow as any
+  const guest = guestRow as unknown as GuestRow
 
   // Stay history — two sources, merged & deduped:
   //   1. bookings.guest_id matches (the canonical link)
@@ -54,7 +68,7 @@ export default async function GuestDetailPage({
     .eq('guest_id', guest.id)
     .order('check_in', { ascending: false })
     .limit(50)
-  for (const b of (bedBookings as any[]) ?? []) {
+  for (const b of (bedBookings ?? []) as BedBookingRow[]) {
     stays.push({
       key: `bed:${b.id}`,
       check_in: b.check_in,
@@ -73,7 +87,7 @@ export default async function GuestDetailPage({
       .eq('requested_by', guest.linked_profile_id)
       .order('check_in', { ascending: false })
       .limit(50)
-    for (const r of (requests as any[]) ?? []) {
+    for (const r of (requests ?? []) as RequestRow[]) {
       stays.push({
         key: `req:${r.id}`,
         check_in: r.check_in,
@@ -119,26 +133,16 @@ export default async function GuestDetailPage({
     .select('linked_profile_id')
     .not('linked_profile_id', 'is', null)
   const linkedSet = new Set(
-    ((existingLinks as any[]) ?? [])
+    ((existingLinks ?? []) as { linked_profile_id: string | null }[])
       .map((g) => g.linked_profile_id)
       .filter(Boolean),
   )
-  const linkableProfiles = ((allProfiles as any[]) ?? []).filter(
+  const linkableProfiles = ((allProfiles ?? []) as ProfileRow[]).filter(
     (p) => !linkedSet.has(p.id),
   )
 
   return (
     <div className="max-w-3xl">
-      <div className="mb-4">
-        <Link
-          href="/admin/guests"
-          className="text-xs fg-mono inline-flex items-center gap-1"
-          style={{ color: 'var(--color-muted)' }}
-        >
-          ← All guests
-        </Link>
-      </div>
-
       <GuestDetailClient
         guest={{
           id: guest.id,
@@ -151,10 +155,10 @@ export default async function GuestDetailPage({
           general_notes: guest.general_notes ?? '',
           linked_profile: guest.profiles
             ? {
-                id: (guest.profiles as any).id,
-                full_name: (guest.profiles as any).full_name,
-                role: (guest.profiles as any).role,
-                phone: (guest.profiles as any).phone,
+                id: guest.profiles.id,
+                full_name: guest.profiles.full_name,
+                role: guest.profiles.role,
+                phone: guest.profiles.phone,
               }
             : null,
         }}

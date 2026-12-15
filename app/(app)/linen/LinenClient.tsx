@@ -2,6 +2,9 @@
 
 import { useState, useMemo, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import { Check, ChevronRight, RefreshCw, Shirt } from 'lucide-react'
+import { Button, EmptyState, Icon, PageHeader } from '@/components/ui'
+import { RoomTypeIcon } from '../_icons'
 import {
   recomputeLinenFromBeds,
   updateLinenCount,
@@ -148,89 +151,49 @@ export default function LinenClient({
   return (
     <div>
       {/* ─── Header ─── */}
-      <div className="mb-5">
-        <div className="flex items-baseline justify-between flex-wrap gap-3">
-          <h1
-            className="text-3xl md:text-4xl"
-            style={{
-              fontFamily: 'var(--font-serif)',
-              color: 'var(--color-ink)',
-            }}
-          >
-            Linen
-          </h1>
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={handleRecompute}
-              className="fg-btn-ghost text-xs"
-              style={{ width: 'auto' }}
-            >
-              Recompute from beds →
-            </button>
-          )}
-        </div>
-        <p
-          className="text-sm fg-mono mt-2"
-          style={{ color: 'var(--color-muted)' }}
-        >
-          {totals.expected === 0 ? (
+      <PageHeader
+        title="Linen"
+        description={
+          totals.expected === 0 ? (
             <>
               No linen tracked yet.
               {isAdmin && ' Tap “Recompute from beds” to seed.'}
             </>
           ) : (
             <>
-              {totals.owned}/{totals.expected} owned ·{' '}
-              <span style={{ color: 'var(--color-green)' }}>
-                {totals.clean} clean
+              <span className="fg-num">
+                {totals.owned}/{totals.expected}
               </span>{' '}
-              ·{' '}
-              <span style={{ color: 'var(--color-amber)' }}>
-                {totals.dirty} dirty
-              </span>{' '}
-              ·{' '}
-              <span style={{ color: 'var(--color-blue)' }}>
-                {totals.washing} washing
-              </span>
+              owned · <span className="fg-tone-green">{totals.clean} clean</span> ·{' '}
+              <span className="fg-tone-amber">{totals.dirty} dirty</span> ·{' '}
+              <span className="fg-tone-blue">{totals.washing} washing</span>
             </>
-          )}
-        </p>
-      </div>
+          )
+        }
+        actions={
+          isAdmin && (
+            <Button variant="ghost" size="sm" onClick={handleRecompute} icon={<Icon icon={RefreshCw} size={16} />}>
+              Recompute from beds
+            </Button>
+          )
+        }
+      />
 
       {savedMessage && <div className="fg-msg-success mb-4">Saved.</div>}
       {errorMessage && <div className="fg-msg-error mb-4">{errorMessage}</div>}
 
       {/* ─── Empty state ─── */}
       {linen.length === 0 && isAdmin && (
-        <div className="fg-card p-8 text-center">
-          <div style={{ fontSize: 36, marginBottom: 12 }}>🧺</div>
-          <p
-            className="text-base mb-2"
-            style={{
-              fontFamily: 'var(--font-serif)',
-              color: 'var(--color-ink)',
-            }}
-          >
-            Set up linen tracking
-          </p>
-          <p
-            className="text-sm fg-mono mb-4"
-            style={{ color: 'var(--color-muted)' }}
-          >
-            We'll work out the expected counts from each bedroom's beds, using
-            2 sets per room: 2 pillowcases per pillow, 2 duvet covers per bed,
-            and so on.
-          </p>
-          <button
-            type="button"
-            onClick={handleRecompute}
-            className="fg-btn-gold"
-            style={{ width: 'auto' }}
-          >
-            Compute from beds
-          </button>
-        </div>
+        <EmptyState
+          icon={Shirt}
+          title="Set up linen tracking"
+          body="We’ll work out the expected counts from each bedroom’s beds, using 2 sets per room: 2 pillowcases per pillow, 2 duvet covers per bed, and so on."
+          action={
+            <Button variant="gold" onClick={handleRecompute}>
+              Compute from beds
+            </Button>
+          }
+        />
       )}
 
       {/* ─── Room list ─── */}
@@ -269,20 +232,15 @@ export default function LinenClient({
                   }`}
                   aria-hidden
                 >
-                  ▸
+                  <Icon icon={ChevronRight} size={14} />
                 </span>
-                <span style={{ fontSize: 18, marginRight: 4 }}>
-                  {room.room_type === 'bathroom' ? '🛁' : '🛏'}
-                </span>
+                <RoomTypeIcon type={room.room_type === 'bathroom' ? 'bathroom' : 'bedroom'} size={18} className="fg-muted" />
                 <span className="fg-room-name">{room.name}</span>
                 <span className="fg-room-counts">
                   {items.length === 0 ? (
                     <span
                       className="fg-room-badge fg-room-badge-due"
-                      style={{
-                        background: 'rgba(107, 113, 145, 0.13)',
-                        color: 'var(--color-muted)',
-                      }}
+                      style={{ background: 'var(--color-neutral-soft)', color: 'var(--color-muted)' }}
                     >
                       no items
                     </span>
@@ -291,8 +249,9 @@ export default function LinenClient({
                       {totalOwned}/{totalExpected}
                     </span>
                   ) : (
-                    <span className="fg-room-badge fg-room-badge-done">
-                      {totalOwned}/{totalExpected} ✓
+                    <span className="fg-room-badge fg-room-badge-done inline-flex items-center gap-1">
+                      {totalOwned}/{totalExpected}
+                      <Icon icon={Check} size={12} label="Complete" />
                     </span>
                   )}
                 </span>
@@ -302,8 +261,7 @@ export default function LinenClient({
                 <div className="fg-room-body">
                   {items.length === 0 ? (
                     <p
-                      className="text-xs fg-mono text-center py-6"
-                      style={{ color: 'var(--color-muted)' }}
+                      className="text-meta text-center py-6 fg-muted"
                     >
                       No linen items for this room yet.
                     </p>

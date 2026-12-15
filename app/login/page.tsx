@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { login } from './actions'
+import { SubmitButton } from '@/components/ui'
 
 export default async function LoginPage({
   searchParams,
@@ -23,7 +24,7 @@ export default async function LoginPage({
             className="mx-auto"
             style={{ display: 'block' }}
           />
-          <p className="fg-mono mt-3 text-xs text-[color:var(--color-muted)]">
+          <p className="mt-3 text-meta fg-muted">
             House operations
           </p>
         </div>
@@ -31,14 +32,10 @@ export default async function LoginPage({
         {/* Card */}
         <div className="fg-card-elevated">
           <div className="mb-1 flex items-center gap-2.5">
-            <span
-              className="block h-2 w-2 shrink-0 rounded-full"
-              style={{ background: 'var(--color-green)' }}
-              aria-hidden="true"
-            />
-            <h2 className="text-xl font-bold">Sign in to your account</h2>
+            <span className="fg-dot fg-tone-green" aria-hidden="true" />
+            <h1 className="text-title">Sign in to your account</h1>
           </div>
-          <p className="fg-mono mb-6 text-xs text-[color:var(--color-muted)]">
+          <p className="mb-6 text-small fg-muted">
             Welcome back.
           </p>
 
@@ -79,18 +76,15 @@ export default async function LoginPage({
               <div className="fg-msg-error">{params.error}</div>
             )}
 
-            <button type="submit" className="fg-btn-primary">
+            <SubmitButton block size="lg">
               Sign in
-            </button>
+            </SubmitButton>
           </form>
         </div>
 
-        <p className="fg-mono mt-5 text-center text-xs text-[color:var(--color-muted)]">
+        <p className="mt-5 text-center text-small fg-muted">
           New here?{' '}
-          <Link
-            href="/signup"
-            className="font-semibold text-[color:var(--color-slate)] underline-offset-4 hover:underline"
-          >
+          <Link href="/signup" className="fg-link font-semibold">
             Create one
           </Link>
         </p>

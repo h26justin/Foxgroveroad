@@ -192,7 +192,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       </form>
 
       {raw && term.length < 2 && (
-        <p className="text-sm" style={{ color: 'var(--color-muted)' }}>
+        <p className="text-sm fg-muted">
           Type at least two letters.
         </p>
       )}
@@ -202,7 +202,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       )}
 
       {total > 0 && (
-        <p className="text-xs fg-mono mb-4" role="status" style={{ color: 'var(--color-muted)' }}>
+        <p className="text-meta mb-4" role="status" style={{ color: 'var(--color-muted)' }}>
           {total} result{total === 1 ? '' : 's'} for “{raw}”
         </p>
       )}
@@ -216,10 +216,10 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             <ul className="fg-card" style={{ padding: 0 }}>
               {g.hits.map((h, i) => (
                 <li key={h.id} style={i > 0 ? { borderTop: '1px solid var(--color-warm)' } : undefined}>
-                  <Link href={h.href} className="block px-4 py-3 fg-card-hover" style={{ color: 'var(--color-ink)' }}>
+                  <Link href={h.href} className="block px-4 py-3 fg-card-hover fg-ink">
                     <div className="text-sm font-medium">{h.title}</div>
                     {h.detail && (
-                      <div className="text-xs mt-0.5" style={{ color: 'var(--color-muted)' }}>
+                      <div className="text-xs mt-0.5 fg-muted">
                         {h.detail}
                       </div>
                     )}

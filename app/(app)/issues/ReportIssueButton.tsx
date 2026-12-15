@@ -179,7 +179,12 @@ export default function ReportIssueButton({
           ...buttonStyle,
         }}
       >
-        {buttonLabel ?? '⚠ Report issue'}
+        {buttonLabel ?? (
+          <span className="inline-flex items-center gap-1">
+            <Icon icon={TriangleAlert} size={14} />
+            Report issue
+          </span>
+        )}
       </button>
     )
 
@@ -273,7 +278,7 @@ export default function ReportIssueButton({
         <div className="mt-3">
           <span className="fg-label">Photo (optional)</span>
           {photoFile ? (
-            <div className="text-xs fg-mono flex items-center gap-2" style={{ color: 'var(--color-muted)' }}>
+            <div className="text-meta fg-muted flex items-center gap-2">
               <Icon icon={Camera} size={14} />
               <span className="truncate">{photoFile.name}</span>
               <Button variant="subtle" size="sm" onClick={() => setPhotoFile(null)} disabled={busy}>

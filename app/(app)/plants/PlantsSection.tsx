@@ -3,6 +3,8 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import type { PlantWithStatus } from '@/lib/plants'
+import { ChevronRight, Droplets, Flower2, Undo2 } from 'lucide-react'
+import { Button, Icon, useToast } from '@/components/ui'
 import { recordPlantWatering, undoPlantWatering } from './actions'
 
 /**
@@ -28,6 +30,7 @@ export default function PlantsSection({
   const [error, setError] = useState<string | null>(null)
   const [expanded, setExpanded] = useState(true)
   const [, startTransition] = useTransition()
+  const toast = useToast()
 
   const dueCount = plants.filter(
     (p) => p.status === 'due' || p.status === 'overdue',
@@ -75,6 +78,10 @@ export default function PlantsSection({
       ),
     )
     setBusy(null)
+    const wateredId = result.wateringId ?? null
+    toast.success(`${plant.name} watered`, {
+      onUndo: wateredId ? () => handleUndo({ ...plant, lastWateringId: wateredId }) : undefined,
+    })
     startTransition(() => router.refresh())
   }
 
@@ -119,28 +126,17 @@ export default function PlantsSection({
         onClick={() => setExpanded(!expanded)}
         className="fg-completed-header"
         aria-expanded={expanded}
-        style={{
-          background: 'transparent',
-          width: '100%',
-          textAlign: 'left',
-        }}
+        style={{ background: 'transparent', width: '100%', textAlign: 'left' }}
       >
-        <span
-          className={`fg-room-chevron${expanded ? ' is-open' : ''}`}
-          aria-hidden
-        >
-          ▸
+        <span className={`fg-room-chevron${expanded ? ' is-open' : ''}`} aria-hidden>
+          <Icon icon={ChevronRight} size={14} />
         </span>
-        <span style={{ flex: 1 }}>🪴 Plants</span>
+        <span className="flex-1 inline-flex items-center gap-1.5">
+          <Icon icon={Flower2} size={16} className="fg-tone-green" />
+          Plants
+        </span>
         {dueCount > 0 && (
-          <span
-            className="fg-pill text-xs"
-            style={{
-              background: 'var(--color-amber, #A8862E)',
-              color: 'white',
-              marginRight: 8,
-            }}
-          >
+          <span className="fg-pill fg-pill-amber" style={{ marginRight: 8 }}>
             {dueCount} need water
           </span>
         )}
@@ -151,7 +147,7 @@ export default function PlantsSection({
       {expanded && (
         <div className="px-3 pb-3 pt-1 space-y-2">
           {error && (
-            <div className="fg-msg-error" style={{ fontSize: 12 }}>
+            <div className="fg-msg-error" role="alert">
               {error}
             </div>
           )}
@@ -176,8 +172,6 @@ export default function PlantsSection({
 function PlantRow({
   plant,
   canWater,
-  isAdmin,
-  currentUserId,
   isBusy,
   onWater,
   onUndo,
@@ -190,100 +184,46 @@ function PlantRow({
   onWater: () => void
   onUndo: () => void
 }) {
-  const color =
-    plant.status === 'ok'
-      ? 'var(--color-green, #2f7a4f)'
-      : plant.status === 'due'
-        ? 'var(--color-amber, #A8862E)'
-        : 'var(--color-red, #b04030)'
+  const tone = plant.status === 'ok' ? 'fg-tone-green' : plant.status === 'due' ? 'fg-tone-amber' : 'fg-tone-red'
 
   return (
     <div
-      style={{
-        display: 'flex',
-        alignItems: 'flex-start',
-        gap: 10,
-        padding: '8px 10px',
-        background: 'var(--color-cream, #F4F3EF)',
-        border: '1px solid var(--color-warm)',
-        borderRadius: 6,
-      }}
+      className="flex items-center gap-2.5 px-3 py-2 rounded-[10px]"
+      style={{ background: 'var(--color-card)', border: '1px solid var(--color-border)' }}
     >
-      <span
-        style={{
-          display: 'inline-block',
-          width: 10,
-          height: 10,
-          borderRadius: '50%',
-          background: color,
-          marginTop: 5,
-          flexShrink: 0,
-        }}
-        aria-hidden
-      />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div
-          style={{
-            fontFamily: 'var(--font-serif)',
-            fontSize: 14,
-            color: 'var(--color-ink)',
-          }}
-        >
-          {plant.name}
-        </div>
-        <div
-          className="fg-mono"
-          style={{ fontSize: 11, color: 'var(--color-muted)' }}
-        >
+      <span className={`fg-dot ${tone}`} aria-hidden />
+      <div className="flex-1 min-w-0">
+        <div className="text-small font-medium fg-ink">{plant.name}</div>
+        <div className="text-meta fg-muted">
           {plant.location && <>{plant.location} · </>}
-          <span style={{ color }}>{plant.reason}</span>
+          <span className={tone}>{plant.reason}</span>
           <> · every {plant.frequency_days}d</>
         </div>
-        {plant.notes && (
-          <div
-            style={{
-              fontSize: 11,
-              color: 'var(--color-ink)',
-              marginTop: 2,
-              fontStyle: 'italic',
-            }}
-          >
-            {plant.notes}
-          </div>
-        )}
+        {plant.notes && <div className="text-meta fg-ink italic mt-0.5">{plant.notes}</div>}
       </div>
       {canWater && plant.wateredToday && plant.lastWateringId ? (
-        <button
-          type="button"
+        <Button
+          variant="subtle"
+          size="sm"
           onClick={onUndo}
           disabled={isBusy}
-          className="fg-btn-ghost"
-          style={{
-            width: 'auto',
-            padding: '4px 10px',
-            fontSize: 11,
-            color: 'var(--color-muted)',
-            flexShrink: 0,
-          }}
           title="Undo today's watering"
+          icon={<Icon icon={Undo2} size={16} />}
+          className="shrink-0"
         >
-          ✓ Undo
-        </button>
+          Undo
+        </Button>
       ) : canWater ? (
-        <button
-          type="button"
+        <Button
+          variant="gold"
+          size="sm"
           onClick={onWater}
-          disabled={isBusy}
-          className="fg-btn-gold"
-          style={{
-            width: 'auto',
-            padding: '4px 12px',
-            fontSize: 12,
-            flexShrink: 0,
-          }}
+          loading={isBusy}
+          icon={<Icon icon={Droplets} size={16} />}
+          className="shrink-0"
         >
-          💧 Water
-        </button>
+          Water
+        </Button>
       ) : null}
     </div>
   )

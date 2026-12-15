@@ -1,4 +1,20 @@
 import Link from 'next/link'
+import {
+  Ban,
+  BellOff,
+  Circle,
+  History,
+  Mail,
+  Megaphone,
+  ThumbsDown,
+  ThumbsUp,
+  Trash2,
+  Undo2,
+  UserCheck,
+  UserCog,
+  type LucideIcon,
+} from 'lucide-react'
+import { EmptyState, Icon, PageHeader } from '@/components/ui'
 import { requireAdmin } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 
@@ -18,18 +34,28 @@ const ACTION_LABELS: Record<string, string> = {
   'announcement.retire': 'Announcement retired',
 }
 
-const ACTION_ICONS: Record<string, string> = {
-  'user.role.update': '👤',
-  'user.ban.toggle': '🚫',
-  'user.delete': '🗑',
-  'user.email.update': '✉️',
-  'user.approve_pending': '✅',
-  'booking.approve': '👍',
-  'booking.decline': '👎',
-  'booking.cancel': '↩',
-  'booking.delete_permanently': '🗑',
-  'announcement.create': '📣',
-  'announcement.retire': '🔕',
+const ACTION_ICONS: Record<string, LucideIcon> = {
+  'user.role.update': UserCog,
+  'user.ban.toggle': Ban,
+  'user.delete': Trash2,
+  'user.email.update': Mail,
+  'user.approve_pending': UserCheck,
+  'booking.approve': ThumbsUp,
+  'booking.decline': ThumbsDown,
+  'booking.cancel': Undo2,
+  'booking.delete_permanently': Trash2,
+  'announcement.create': Megaphone,
+  'announcement.retire': BellOff,
+}
+
+type AuditRow = {
+  id: string
+  action: string
+  target_kind: string | null
+  target_id: string | null
+  payload: Record<string, unknown> | null
+  created_at: string
+  actor: { full_name: string | null } | null
 }
 
 export default async function AuditPage({
@@ -55,7 +81,7 @@ export default async function AuditPage({
   if (filter) query = query.eq('action', filter)
 
   const { data: events } = await query
-  const rows = (events as any[]) ?? []
+  const rows = (events ?? []) as unknown as AuditRow[]
 
   const allActions = Array.from(
     new Set(rows.map((r) => r.action as string)),
@@ -63,36 +89,18 @@ export default async function AuditPage({
 
   return (
     <div className="max-w-3xl">
-      <div className="mb-6">
-        <Link
-          href="/admin/team"
-          className="text-sm fg-mono mb-2 inline-block"
-          style={{ color: 'var(--color-muted)' }}
-        >
-          ← Back to admin
-        </Link>
-        <h1
-          className="text-3xl mb-2"
-          style={{ fontFamily: 'var(--font-serif)', color: 'var(--color-ink)' }}
-        >
-          Audit log
-        </h1>
-        <p className="text-sm fg-mono" style={{ color: 'var(--color-muted)' }}>
-          Append-only record of destructive or sensitive admin actions.
-          Most recent first. Limited to 200 events.
-        </p>
-      </div>
+      <PageHeader
+        back={{ href: '/admin/team', label: 'Admin' }}
+        title="Audit log"
+        description="Append-only record of destructive or sensitive admin actions. Most recent first. Limited to 200 events."
+      />
 
       {allActions.length > 0 && (
         <div className="flex flex-wrap gap-2 mb-6">
           <Link
             href="/admin/audit"
-            className="fg-btn-ghost text-xs"
-            style={{
-              padding: '4px 10px',
-              minHeight: 0,
-              fontWeight: filter === null ? 600 : 400,
-            }}
+            className={`fg-chip${filter === null ? ' fg-chip-active' : ''}`}
+            aria-current={filter === null ? 'true' : undefined}
           >
             All
           </Link>
@@ -100,12 +108,8 @@ export default async function AuditPage({
             <Link
               key={a}
               href={`/admin/audit?action=${encodeURIComponent(a)}`}
-              className="fg-btn-ghost text-xs"
-              style={{
-                padding: '4px 10px',
-                minHeight: 0,
-                fontWeight: filter === a ? 600 : 400,
-              }}
+              className={`fg-chip${filter === a ? ' fg-chip-active' : ''}`}
+              aria-current={filter === a ? 'true' : undefined}
             >
               {ACTION_LABELS[a] ?? a}
             </Link>
@@ -114,34 +118,35 @@ export default async function AuditPage({
       )}
 
       {rows.length === 0 ? (
-        <p className="text-xs fg-mono" style={{ color: 'var(--color-muted)' }}>
-          No events yet. Admin actions logged from now on will appear here.
-        </p>
+        <EmptyState
+          icon={History}
+          title="No events yet"
+          body="Admin actions logged from now on will appear here."
+        />
       ) : (
         <div className="space-y-2">
           {rows.map((r) => {
-            const actorName = (r.actor as any)?.full_name ?? 'Unknown actor'
+            const actorName = r.actor?.full_name ?? 'Unknown actor'
             const label = ACTION_LABELS[r.action] ?? r.action
-            const icon = ACTION_ICONS[r.action] ?? '•'
+            const icon = ACTION_ICONS[r.action] ?? Circle
             const payload = r.payload ?? {}
             const payloadEntries = Object.entries(payload).filter(
               ([, v]) => v !== null && v !== '',
             )
             return (
-              <div key={r.id} className="fg-card p-3 text-sm">
+              <div key={r.id} className="fg-card p-3 text-small">
                 <div className="flex items-start gap-3">
-                  <span aria-hidden style={{ fontSize: 16, lineHeight: '1.4em' }}>
-                    {icon}
+                  <span className="fg-icon-chip fg-icon-chip--sm">
+                    <Icon icon={icon} size={16} />
                   </span>
                   <div className="flex-1 min-w-0">
-                    <div style={{ color: 'var(--color-ink)' }}>
-                      <span style={{ fontWeight: 600 }}>{actorName}</span>{' '}
+                    <div className="fg-ink">
+                      <span className="font-semibold">{actorName}</span>{' '}
                       — {label}
                     </div>
                     {payloadEntries.length > 0 && (
                       <div
-                        className="text-xs fg-mono mt-1"
-                        style={{ color: 'var(--color-muted)' }}
+                        className="text-meta mt-1 fg-muted"
                       >
                         {payloadEntries.map(([k, v]) => (
                           <span key={k} className="mr-3">
@@ -151,10 +156,9 @@ export default async function AuditPage({
                       </div>
                     )}
                     <div
-                      className="text-xs fg-mono mt-1"
-                      style={{ color: 'var(--color-muted)' }}
+                      className="text-meta mt-1 fg-muted"
                     >
-                      {new Date(r.created_at).toLocaleString()}
+                      {new Date(r.created_at).toLocaleString('en-GB', { timeZone: 'Europe/London' })}
                       {r.target_id && (
                         <>
                           {' · '}

@@ -4,6 +4,8 @@ import { useState, useRef, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { uploadAttachment } from './actions'
 import type { AttachmentKind } from '@/lib/attachments'
+import { Camera } from 'lucide-react'
+import { Button, Icon } from '@/components/ui'
 
 const MAX_DIMENSION = 1600 // px — long edge after downscale
 const JPEG_QUALITY = 0.85
@@ -19,13 +21,15 @@ const JPEG_QUALITY = 0.85
 export default function PhotoUpload({
   kind,
   entityId,
-  buttonLabel = '📷 Add photo',
-  className = 'fg-btn-ghost text-xs',
+  buttonLabel = 'Add photo',
+  className = 'fg-btn-ghost',
   onUploaded,
 }: {
   kind: AttachmentKind
   entityId: string
+  /** Button text; a camera icon is always shown before it. */
   buttonLabel?: string
+  /** Legacy: 'fg-btn-gold' picks the gold button, anything else the ghost one. */
   className?: string
   onUploaded?: () => void
 }) {
@@ -67,8 +71,8 @@ export default function PhotoUpload({
         router.refresh()
         onUploaded?.()
       })
-    } catch (err: any) {
-      setError(err?.message ?? 'Upload failed')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Upload failed')
     } finally {
       setBusy(false)
     }
@@ -76,28 +80,27 @@ export default function PhotoUpload({
 
   return (
     <span className="inline-flex flex-col gap-1">
-      <button
-        type="button"
+      <Button
+        variant={className.includes('fg-btn-gold') ? 'gold' : 'ghost'}
+        size="sm"
         onClick={() => inputRef.current?.click()}
-        disabled={busy}
-        className={className}
-        style={{ width: 'auto', padding: '6px 12px' }}
+        loading={busy}
+        icon={<Icon icon={Camera} size={16} />}
       >
-        {busy ? 'Uploading…' : buttonLabel}
-      </button>
+        {/* Older call sites passed an emoji prefix; the icon replaces it. */}
+        {buttonLabel.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, '')}
+      </Button>
       <input
         ref={inputRef}
         type="file"
         accept="image/*"
         capture="environment"
         onChange={handleFileChosen}
-        style={{ display: 'none' }}
+        className="hidden"
+        aria-label="Choose a photo"
       />
       {error && (
-        <span
-          className="text-xs fg-mono"
-          style={{ color: 'var(--color-red)' }}
-        >
+        <span className="text-meta fg-tone-red" role="alert">
           {error}
         </span>
       )}

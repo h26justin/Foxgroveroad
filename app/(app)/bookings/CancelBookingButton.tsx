@@ -1,5 +1,8 @@
 'use client'
 
+import { useRef } from 'react'
+import { Button, useConfirm } from '@/components/ui'
+
 export default function CancelBookingButton({
   requestId,
   isApproved,
@@ -7,32 +10,30 @@ export default function CancelBookingButton({
   requestId: string
   isApproved: boolean
 }) {
-  const message = isApproved
-    ? 'Cancel this approved booking? Your bed assignments will be released.'
-    : 'Cancel this booking request?'
+  const formRef = useRef<HTMLFormElement>(null)
+  const confirm = useConfirm()
 
   return (
     <form
+      ref={formRef}
       action={`/bookings/${requestId}/cancel`}
       method="POST"
-      onSubmit={(e) => {
-        if (!confirm(message)) {
-          e.preventDefault()
-        }
+      onSubmit={async (e) => {
+        e.preventDefault()
+        const ok = await confirm({
+          title: isApproved ? 'Cancel this approved booking?' : 'Cancel this booking request?',
+          body: isApproved ? 'Your bed assignments will be released.' : undefined,
+          confirmLabel: 'Cancel booking',
+          cancelLabel: 'Keep it',
+          tone: 'danger',
+        })
+        // form.submit() skips the submit event, so this doesn't loop.
+        if (ok) formRef.current?.submit()
       }}
     >
-      <button
-        type="submit"
-        className="fg-btn-ghost text-xs"
-        title="Cancel this booking"
-        style={{
-          width: 'auto',
-          padding: '6px 12px',
-          color: 'var(--color-red)',
-        }}
-      >
+      <Button type="submit" variant="danger" size="sm" title="Cancel this booking">
         Cancel
-      </button>
+      </Button>
     </form>
   )
 }

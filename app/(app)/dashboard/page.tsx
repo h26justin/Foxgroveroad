@@ -16,6 +16,8 @@ import {
   nextCollections,
   reminderForToday,
 } from '@/lib/bin-collections'
+import { ArrowRight, CalendarDays, House, Plus, TriangleAlert } from 'lucide-react'
+import { Button, EmptyState, Icon, PageHeader } from '@/components/ui'
 import BinSection from './BinSection'
 
 // Soft 30s cache. Booking and task data changes through user actions
@@ -93,28 +95,28 @@ export default async function DashboardPage() {
           .from('cleaner_tasks_today')
           .select('id', { count: 'exact', head: true })
           .eq('status', 'overdue')
-      : Promise.resolve({ count: 0 } as any),
+      : Promise.resolve({ count: 0 as number | null }),
     // (3b) Due-today task count
     showsTasks
       ? supabase
           .from('cleaner_tasks_today')
           .select('id', { count: 'exact', head: true })
           .eq('status', 'due')
-      : Promise.resolve({ count: 0 } as any),
+      : Promise.resolve({ count: 0 as number | null }),
     // (3c) Completed today
     showsTasks
       ? supabase
           .from('task_completions')
           .select('id', { count: 'exact', head: true })
           .eq('completed_at_date', today)
-      : Promise.resolve({ count: 0 } as any),
+      : Promise.resolve({ count: 0 as number | null }),
     // (3d) Open issues
     showsTasks
       ? supabase
           .from('issues')
           .select('id', { count: 'exact', head: true })
           .eq('status', 'open')
-      : Promise.resolve({ count: 0 } as any),
+      : Promise.resolve({ count: 0 as number | null }),
     // (3e) Pending one-offs — full rows so the dashboard can show the
     // descriptions in full (v32). Admin/cleaner only.
     showsTasks
@@ -126,7 +128,7 @@ export default async function DashboardPage() {
           .eq('status', 'pending')
           .order('priority', { ascending: false }) // urgent first
           .order('created_at', { ascending: false })
-      : Promise.resolve({ data: [] } as any),
+      : Promise.resolve({ data: [] as unknown[] }),
     // (4) For admin: pending booking-request count (drives the badge
     // and the "review pending" quick action)
     isAdmin
@@ -134,7 +136,7 @@ export default async function DashboardPage() {
           .from('booking_requests')
           .select('id', { count: 'exact', head: true })
           .eq('status', 'pending')
-      : Promise.resolve({ count: 0 } as any),
+      : Promise.resolve({ count: 0 as number | null }),
     // Feature flags — drive whether issue / one-shot blocks render
     getFeatureFlags(),
     // (5) Bedrooms list — for the v31 status-light section
@@ -152,17 +154,18 @@ export default async function DashboardPage() {
     getBinCacheWithBackgroundRefresh(),
   ])
 
-  const inHouse = (inHouseRes.data as any[]) ?? []
-  const upcoming = (upcomingRes.data as any[]) ?? []
+  const inHouse = (inHouseRes.data ?? []) as unknown as BookingRow[]
+  const upcoming = (upcomingRes.data ?? []) as unknown as BookingRow[]
   const overdueCount = overdueCountRes.count ?? 0
   const dueTodayCount = dueTodayCountRes.count ?? 0
   const completedTodayCount = completedTodayCountRes.count ?? 0
   const openIssuesCount = openIssuesCountRes.count ?? 0
-  const pendingOneshots = (pendingOneshotsRes.data as any[]) ?? []
-  const pendingOneshotsCount = pendingOneshots.length
+  const pendingOneshots = (pendingOneshotsRes.data ?? []) as unknown as OneshotRow[]
   const pendingRequestsCount = pendingRequestsCountRes.count ?? 0
   const issuesEnabled = flags['issues'] !== false
   const oneshotsEnabled = flags['oneshot_tasks'] !== false
+  // Server component: one clock read per request.
+  const now = new Date()
 
   // Group by booking_request so the same family booking 5 beds shows
   // as one row rather than five.
@@ -170,7 +173,7 @@ export default async function DashboardPage() {
   const upcomingGroups = groupByRequest(upcoming)
 
   // ─── Bedroom status (v31) ─────────────────────────────────────────
-  const bedroomRooms = (bedroomRoomsRes.data as any[]) ?? []
+  const bedroomRooms = (bedroomRoomsRes.data ?? []) as { id: string; name: string; floor: number }[]
   const bedroomCounts = { green: 0, orange: 0, red: 0 }
   for (const r of bedroomRooms) {
     const s = roomStatuses.get(r.id)?.status ?? 'green'
@@ -188,31 +191,14 @@ export default async function DashboardPage() {
     .map(([floor, rooms]) => ({ floor, rooms }))
 
   // ─── Bin collections (v42) ────────────────────────────────────────
-  const binUpcoming = nextCollections((binCache as any).events ?? [], 3, today)
-  const binReminder = reminderForToday((binCache as any).events ?? [], today)
-  const binNotConfigured = !(binCache as any).source_url
-  const binHasError = !!(binCache as any).error
+  const binUpcoming = nextCollections(binCache.events ?? [], 3, today)
+  const binReminder = reminderForToday(binCache.events ?? [], today)
+  const binNotConfigured = !binCache.source_url
+  const binHasError = !!binCache.error
 
   return (
     <div>
-      {/* Title + greeting --------------------------------------------- */}
-      <div className="mb-8">
-        <p
-          className="fg-section-label"
-          style={{ marginBottom: 4 }}
-        >
-          {formatDate(today)}
-        </p>
-        <h1
-          className="text-3xl"
-          style={{
-            fontFamily: 'var(--font-serif)',
-            color: 'var(--color-ink)',
-          }}
-        >
-          {greetingFor(profile.full_name)}
-        </h1>
-      </div>
+      <PageHeader eyebrow={formatDate(today)} title={greetingFor(profile.full_name, now)} />
 
       {/* Bin collections (v42) — high priority because the reminder
           banner needs to be seen first thing on visit. */}
@@ -227,90 +213,32 @@ export default async function DashboardPage() {
 
       {/* (0) Pending one-off tasks (v32) ----------------------------- */}
       {showsTasks && oneshotsEnabled && pendingOneshots.length > 0 && (
-        <section className="mb-8">
-          <h2
-            className="mb-3 flex items-baseline gap-3 flex-wrap"
-            style={{
-              fontFamily: 'var(--font-serif)',
-              fontSize: 22,
-              color: 'var(--color-ink)',
-            }}
-          >
+        <section className="mb-8" aria-labelledby="dash-oneshots">
+          <h2 id="dash-oneshots" className="fg-section-title">
             <span>One-off tasks</span>
-            <span
-              className="fg-mono text-xs"
-              style={{ color: 'var(--color-muted)' }}
-            >
-              {pendingOneshots.length} pending
-            </span>
+            <span className="fg-section-title-meta">{pendingOneshots.length} pending</span>
           </h2>
           <div className="space-y-2">
-            {pendingOneshots.map((t: any) => {
+            {pendingOneshots.map((t) => {
               const isUrgent = t.priority === 'urgent'
-              const roomName = (t.rooms as any)?.name as string | undefined
-              const creator =
-                (t.creator as any)?.full_name as string | undefined
-              const created = new Date(t.created_at)
-              const ago = relativeFromCreated(created)
+              const roomName = t.rooms?.name
+              const creator = t.creator?.full_name
+              const ago = relativeFromCreated(new Date(t.created_at), now)
               return (
-                <div
-                  key={t.id}
-                  className="fg-card p-4"
-                  style={
-                    isUrgent
-                      ? {
-                          borderLeftWidth: 4,
-                          borderLeftStyle: 'solid',
-                          borderLeftColor: 'var(--color-red, #b04030)',
-                        }
-                      : undefined
-                  }
-                >
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'baseline',
-                      gap: 8,
-                      flexWrap: 'wrap',
-                      marginBottom: 6,
-                    }}
-                  >
+                <div key={t.id} className={`fg-card p-4${isUrgent ? ' fg-card-accent-red' : ''}`}>
+                  <div className="flex items-baseline gap-2 flex-wrap mb-1.5">
                     {isUrgent && (
-                      <span
-                        className="fg-pill text-xs"
-                        style={{
-                          background: 'var(--color-red, #b04030)',
-                          color: 'white',
-                        }}
-                      >
+                      <span className="fg-pill fg-pill-solid-red">
+                        <Icon icon={TriangleAlert} size={12} />
                         urgent
                       </span>
                     )}
-                    {roomName && (
-                      <span
-                        className="fg-mono text-xs"
-                        style={{ color: 'var(--color-muted)' }}
-                      >
-                        {roomName}
-                      </span>
-                    )}
-                    <span
-                      className="fg-mono text-xs"
-                      style={{ color: 'var(--color-muted)', marginLeft: 'auto' }}
-                    >
+                    {roomName && <span className="text-meta fg-muted">{roomName}</span>}
+                    <span className="text-meta fg-muted ml-auto">
                       {creator ?? 'Admin'} · {ago}
                     </span>
                   </div>
-                  <div
-                    style={{
-                      color: 'var(--color-ink)',
-                      fontSize: 14,
-                      whiteSpace: 'pre-wrap',
-                      wordBreak: 'break-word',
-                    }}
-                  >
-                    {t.description}
-                  </div>
+                  <div className="text-small fg-ink whitespace-pre-wrap break-words">{t.description}</div>
                 </div>
               )
             })}
@@ -319,55 +247,26 @@ export default async function DashboardPage() {
       )}
 
       {/* (1) Right now in the house --------------------------------- */}
-      <section className="mb-8">
-        <h2
-          className="mb-3"
-          style={{
-            fontFamily: 'var(--font-serif)',
-            fontSize: 22,
-            color: 'var(--color-ink)',
-          }}
-        >
+      <section className="mb-8" aria-labelledby="dash-inhouse">
+        <h2 id="dash-inhouse" className="fg-section-title">
           Right now in the house
         </h2>
         {inHouseGroups.length === 0 ? (
-          <div className="fg-card p-5">
-            <p
-              className="text-sm fg-mono"
-              style={{ color: 'var(--color-muted)' }}
-            >
-              No-one's in the house right now.
-            </p>
-          </div>
+          <EmptyState
+            icon={House}
+            compact
+            headingLevel={3}
+            title="No-one’s in the house right now"
+          />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {inHouseGroups.map((g) => (
               <div key={g.requestId} className="fg-card p-4">
-                <div
-                  className="text-base"
-                  style={{
-                    fontFamily: 'var(--font-serif)',
-                    color: 'var(--color-ink)',
-                  }}
-                >
-                  {g.guestLabel}
-                </div>
-                <div
-                  className="fg-mono text-xs mt-1"
-                  style={{ color: 'var(--color-muted)' }}
-                >
-                  {g.roomNames.join(' · ')}
-                </div>
-                <div
-                  className="fg-mono text-xs mt-2"
-                  style={{ color: 'var(--color-ink)' }}
-                >
-                  Checks out {formatDateShort(g.checkOut)} ·{' '}
-                  {pluralise(
-                    Math.max(0, nightsBetween(today, g.checkOut)),
-                    'night',
-                  )}{' '}
-                  to go
+                <h3 className="text-lead fg-ink">{g.guestLabel}</h3>
+                <div className="text-meta fg-muted mt-1">{g.roomNames.join(' · ')}</div>
+                <div className="text-small fg-ink mt-2">
+                  Checks out <span className="fg-num">{formatDateShort(g.checkOut)}</span> ·{' '}
+                  {pluralise(Math.max(0, nightsBetween(today, g.checkOut)), 'night')} to go
                 </div>
               </div>
             ))}
@@ -376,62 +275,31 @@ export default async function DashboardPage() {
       </section>
 
       {/* (1.5) Bedroom status (v31) ---------------------------------- */}
-      <section className="mb-8">
-        <h2
-          className="mb-3 flex items-baseline gap-3 flex-wrap"
-          style={{
-            fontFamily: 'var(--font-serif)',
-            fontSize: 22,
-            color: 'var(--color-ink)',
-          }}
-        >
+      <section className="mb-8" aria-labelledby="dash-bedrooms">
+        <h2 id="dash-bedrooms" className="fg-section-title">
           <span>Bedroom status</span>
-          <span
-            className="fg-mono text-xs"
-            style={{ color: 'var(--color-muted)' }}
-          >
-            {bedroomCounts.green} ready · {bedroomCounts.orange} occupied ·{' '}
-            {bedroomCounts.red} need cleaning
+          <span className="fg-section-title-meta">
+            {bedroomCounts.green} ready · {bedroomCounts.orange} occupied · {bedroomCounts.red} need cleaning
           </span>
         </h2>
         <div className="fg-card p-4">
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-2">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-3">
             {bedroomRoomsByFloor.map(({ floor, rooms: floorRooms }) => (
               <div key={floor} className="md:col-span-1">
-                <div
-                  className="fg-section-label mb-2"
-                  style={{ fontSize: 10 }}
-                >
-                  {floorLabelShort(floor)}
-                </div>
-                <ul className="space-y-1">
+                <div className="fg-section-label mb-2">{floorLabelShort(floor)}</div>
+                <ul className="space-y-1.5">
                   {floorRooms.map((r) => {
                     const info = roomStatuses.get(r.id)
                     const status = info?.status ?? 'green'
-                    const color =
-                      status === 'green'
-                        ? 'var(--color-green, #2f7a4f)'
-                        : status === 'orange'
-                          ? 'var(--color-amber, #A8862E)'
-                          : 'var(--color-red, #b04030)'
+                    const tone =
+                      status === 'green' ? 'fg-tone-green' : status === 'orange' ? 'fg-tone-amber' : 'fg-tone-red'
                     return (
                       <li
                         key={r.id}
-                        className="flex items-center gap-2 text-sm"
-                        style={{ color: 'var(--color-ink)' }}
+                        className="flex items-center gap-2 text-small fg-ink"
                         title={info?.reason ?? STATUS_LABEL[status]}
                       >
-                        <span
-                          aria-label={STATUS_LABEL[status]}
-                          style={{
-                            display: 'inline-block',
-                            width: 10,
-                            height: 10,
-                            borderRadius: '50%',
-                            background: color,
-                            flexShrink: 0,
-                          }}
-                        />
+                        <span className={`fg-dot ${tone}`} role="img" aria-label={STATUS_LABEL[status]} />
                         <span className="truncate">{r.name}</span>
                       </li>
                     )
@@ -444,58 +312,31 @@ export default async function DashboardPage() {
       </section>
 
       {/* (2) Coming up ----------------------------------------------- */}
-      <section className="mb-8">
-        <h2
-          className="mb-3"
-          style={{
-            fontFamily: 'var(--font-serif)',
-            fontSize: 22,
-            color: 'var(--color-ink)',
-          }}
-        >
-          Coming up · next 14 days
+      <section className="mb-8" aria-labelledby="dash-upcoming">
+        <h2 id="dash-upcoming" className="fg-section-title">
+          <span>Coming up</span>
+          <span className="fg-section-title-meta">next 14 days</span>
         </h2>
         {upcomingGroups.length === 0 ? (
-          <div className="fg-card p-5">
-            <p
-              className="text-sm fg-mono"
-              style={{ color: 'var(--color-muted)' }}
-            >
-              No bookings in the next two weeks.
-            </p>
-          </div>
+          <EmptyState
+            icon={CalendarDays}
+            compact
+            headingLevel={3}
+            title="No bookings in the next two weeks"
+          />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {upcomingGroups.map((g) => (
               <div key={g.requestId} className="fg-card p-4">
                 <div className="flex items-baseline justify-between gap-2">
-                  <div
-                    className="text-base"
-                    style={{
-                      fontFamily: 'var(--font-serif)',
-                      color: 'var(--color-ink)',
-                    }}
-                  >
-                    {g.guestLabel}
-                  </div>
-                  <span
-                    className="fg-pill"
-                    style={{ flexShrink: 0 }}
-                  >
-                    {relativeFromToday(g.checkIn)}
-                  </span>
+                  <h3 className="text-lead fg-ink">{g.guestLabel}</h3>
+                  <span className="fg-pill fg-pill-gold shrink-0">{relativeFromToday(g.checkIn)}</span>
                 </div>
-                <div
-                  className="fg-mono text-xs mt-1"
-                  style={{ color: 'var(--color-muted)' }}
-                >
-                  {g.roomNames.join(' · ')}
-                </div>
-                <div
-                  className="fg-mono text-xs mt-2"
-                  style={{ color: 'var(--color-ink)' }}
-                >
-                  {formatDateShort(g.checkIn)} → {formatDateShort(g.checkOut)}{' '}
+                <div className="text-meta fg-muted mt-1">{g.roomNames.join(' · ')}</div>
+                <div className="text-small fg-ink mt-2">
+                  <span className="fg-num">
+                    {formatDateShort(g.checkIn)} → {formatDateShort(g.checkOut)}
+                  </span>{' '}
                   · {pluralise(nightsBetween(g.checkIn, g.checkOut), 'night')}
                 </div>
               </div>
@@ -506,16 +347,9 @@ export default async function DashboardPage() {
 
       {/* (3) Today's tasks (admin/cleaner only) --------------------- */}
       {showsTasks && (
-        <section className="mb-8">
-          <h2
-            className="mb-3"
-            style={{
-              fontFamily: 'var(--font-serif)',
-              fontSize: 22,
-              color: 'var(--color-ink)',
-            }}
-          >
-            Today's tasks
+        <section className="mb-8" aria-labelledby="dash-tasks">
+          <h2 id="dash-tasks" className="fg-section-title">
+            Today’s tasks
           </h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <StatCard
@@ -524,12 +358,7 @@ export default async function DashboardPage() {
               value={overdueCount}
               tone={overdueCount > 0 ? 'warn' : 'neutral'}
             />
-            <StatCard
-              href="/housekeeping"
-              label="Due today"
-              value={dueTodayCount}
-              tone="neutral"
-            />
+            <StatCard href="/housekeeping" label="Due today" value={dueTodayCount} tone="neutral" />
             <StatCard
               href="/housekeeping"
               label="Done today"
@@ -549,48 +378,41 @@ export default async function DashboardPage() {
       )}
 
       {/* (4) Quick actions ------------------------------------------- */}
-      <section>
-        <h2
-          className="mb-3"
-          style={{
-            fontFamily: 'var(--font-serif)',
-            fontSize: 22,
-            color: 'var(--color-ink)',
-          }}
-        >
+      <section aria-labelledby="dash-actions">
+        <h2 id="dash-actions" className="fg-section-title">
           Quick actions
         </h2>
         <div className="flex flex-wrap gap-2">
           {isAdmin && (
             <>
-              <Link href="/house/new-booking" className="fg-btn-gold">
-                + New booking
-              </Link>
+              <Button href="/house/new-booking" variant="gold" icon={<Icon icon={Plus} size={18} />}>
+                New booking
+              </Button>
               {pendingRequestsCount > 0 && (
-                <Link href="/house" className="fg-btn-ghost">
-                  Review {pluralise(pendingRequestsCount, 'pending request')} →
-                </Link>
+                <Button href="/house" variant="ghost" iconRight={<Icon icon={ArrowRight} size={16} />}>
+                  Review {pluralise(pendingRequestsCount, 'pending request')}
+                </Button>
               )}
-              <Link href="/admin/overview" className="fg-btn-ghost">
-                14-day overview →
-              </Link>
-              <Link href="/admin/plants" className="fg-btn-ghost">
-                Manage plants →
-              </Link>
+              <Button href="/admin/overview" variant="ghost" iconRight={<Icon icon={ArrowRight} size={16} />}>
+                14-day overview
+              </Button>
+              <Button href="/admin/plants" variant="ghost" iconRight={<Icon icon={ArrowRight} size={16} />}>
+                Manage plants
+              </Button>
             </>
           )}
           {!isAdmin && !isCleaner && (
-            <Link href="/bookings/new" className="fg-btn-gold">
-              + Request a stay
-            </Link>
+            <Button href="/bookings/new" variant="gold" icon={<Icon icon={Plus} size={18} />}>
+              Request a stay
+            </Button>
           )}
-          <Link href="/house" className="fg-btn-ghost">
-            View calendar →
-          </Link>
+          <Button href="/house" variant="ghost" iconRight={<Icon icon={ArrowRight} size={16} />}>
+            View calendar
+          </Button>
           {isCleaner && (
-            <Link href="/housekeeping" className="fg-btn-ghost">
-              Open today's tasks →
-            </Link>
+            <Button href="/housekeeping" variant="ghost" iconRight={<Icon icon={ArrowRight} size={16} />}>
+              Open today’s tasks
+            </Button>
           )}
         </div>
       </section>
@@ -608,7 +430,17 @@ type BookingRow = {
   check_in: string
   check_out: string
   guest_name: string | null
-  beds: any
+  beds: { name: string; room_id: string; rooms: { name: string; floor: number } | null } | null
+}
+
+type OneshotRow = {
+  id: string
+  description: string
+  priority: string
+  room_id: string | null
+  created_at: string
+  rooms: { name: string } | null
+  creator: { full_name: string } | null
 }
 
 type Group = {
@@ -632,7 +464,7 @@ function groupByRequest(rows: BookingRow[]): Group[] {
   const map = new Map<string, Group & { guestNames: Set<string> }>()
   for (const r of rows) {
     if (!r.request_id) continue
-    const roomName = (r.beds as any)?.rooms?.name ?? null
+    const roomName = r.beds?.rooms?.name ?? null
     const guest = r.guest_name?.trim() ?? null
     const existing = map.get(r.request_id)
     if (existing) {
@@ -690,8 +522,8 @@ function pluralise(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? '' : 's'}`
 }
 
-function greetingFor(name: string): string {
-  const hour = new Date().getHours()
+function greetingFor(name: string, now: Date): string {
+  const hour = now.getHours()
   const first = name.split(' ')[0]
   if (hour < 5) return `Up late, ${first}.`
   if (hour < 12) return `Good morning, ${first}.`
@@ -700,8 +532,8 @@ function greetingFor(name: string): string {
 }
 
 /** "5m ago" / "2h ago" / "yesterday" / "3d ago" — for ISO timestamps. */
-function relativeFromCreated(date: Date): string {
-  const ms = Date.now() - date.getTime()
+function relativeFromCreated(date: Date, now: Date): string {
+  const ms = now.getTime() - date.getTime()
   const mins = Math.floor(ms / 60000)
   if (mins < 1) return 'just now'
   if (mins < 60) return `${mins}m ago`
@@ -729,35 +561,11 @@ function StatCard({
   value: number
   tone: 'neutral' | 'warn' | 'good'
 }) {
-  const valueColor =
-    tone === 'warn'
-      ? 'var(--color-amber, #A8862E)'
-      : tone === 'good'
-        ? 'var(--color-green, #2f7a4f)'
-        : 'var(--color-ink)'
-
+  const toneClass = tone === 'warn' ? 'fg-tone-amber' : tone === 'good' ? 'fg-tone-green' : 'fg-ink'
   return (
-    <Link
-      href={href}
-      className="fg-card p-4 block hover:opacity-80 transition-opacity"
-      style={{ textDecoration: 'none' }}
-    >
-      <div
-        className="text-3xl"
-        style={{
-          fontFamily: 'var(--font-serif)',
-          color: valueColor,
-          lineHeight: 1.1,
-        }}
-      >
-        {value}
-      </div>
-      <div
-        className="fg-mono text-xs mt-1"
-        style={{ color: 'var(--color-muted)' }}
-      >
-        {label}
-      </div>
+    <Link href={href} className="fg-card fg-card-hover fg-stat">
+      <div className={`fg-stat-value ${toneClass}`}>{value}</div>
+      <div className="fg-stat-label">{label}</div>
     </Link>
   )
 }

@@ -169,7 +169,7 @@ export default function IssuesClient({
       </div>
       {schemaReady && (
         <div className="flex gap-2 mb-5 flex-wrap items-center" role="group" aria-label="Priority">
-          <span className="text-xs fg-mono" style={{ color: 'var(--color-muted)' }}>
+          <span className="text-meta fg-muted">
             Priority:
           </span>
           <Link href={hrefFor({ priority: null })} className={`fg-chip${!priorityFilter ? ' fg-chip-active' : ''}`} aria-current={!priorityFilter ? 'true' : undefined}>
@@ -209,7 +209,7 @@ export default function IssuesClient({
                   <p className="text-base mb-1" style={{ color: 'var(--color-ink)', whiteSpace: 'pre-wrap' }}>
                     {issue.description}
                   </p>
-                  <div className="text-xs fg-mono flex flex-wrap gap-x-3 gap-y-1" style={{ color: 'var(--color-muted)' }}>
+                  <div className="text-meta flex flex-wrap gap-x-3 gap-y-1 fg-muted">
                     <span>
                       Reported by {issue.creator_name} · {fmtDateTime(issue.created_at)}
                     </span>
@@ -227,7 +227,7 @@ export default function IssuesClient({
                   </div>
                   {issue.ai_summary && !isFamily && (
                     <div className="mt-2 p-2 text-sm rounded" style={{ background: 'var(--color-info-soft)', color: 'var(--color-ink)' }}>
-                      <span className="text-xs fg-mono inline-flex items-center gap-1 mr-1" style={{ color: 'var(--color-muted)' }}>
+                      <span className="text-meta inline-flex items-center gap-1 mr-1 fg-muted">
                         <Icon icon={Sparkles} size={12} /> Suggested by AI
                         {isAdmin ? ' (you can change it)' : ''}:
                       </span>
@@ -235,11 +235,11 @@ export default function IssuesClient({
                     </div>
                   )}
                   {issue.status === 'resolved' && (
-                    <div className="text-xs fg-mono mt-2 pt-2" style={{ color: 'var(--color-muted)', borderTop: '1px solid var(--color-warm)' }}>
+                    <div className="text-meta mt-2 pt-2" style={{ color: 'var(--color-muted)', borderTop: '1px solid var(--color-warm)' }}>
                       Resolved by {issue.resolver_name ?? 'Unknown'}
                       {issue.resolved_at && <> · {fmtDateTime(issue.resolved_at)}</>}
                       {issue.resolution_note && (
-                        <div className="mt-1" style={{ color: 'var(--color-ink)' }}>
+                        <div className="mt-1 fg-ink">
                           {issue.resolution_note}
                         </div>
                       )}
@@ -381,7 +381,7 @@ function EditIssueDialog({
         <legend className="fg-label">
           Priority
           {issue.ai_summary && (
-            <span className="ml-2 text-xs fg-mono inline-flex items-center gap-1" style={{ color: 'var(--color-muted)' }}>
+            <span className="ml-2 text-meta inline-flex items-center gap-1 fg-muted">
               <Icon icon={Sparkles} size={12} /> Suggested by AI
             </span>
           )}

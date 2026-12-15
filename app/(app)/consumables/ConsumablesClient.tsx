@@ -159,7 +159,7 @@ export default function ConsumablesClient({
                       style={low ? { borderLeft: '4px solid var(--color-red)', background: 'var(--color-danger-soft)' } : undefined}
                     >
                       <div className="flex-1 min-w-0">
-                        <div className="text-sm font-medium flex items-center gap-2 flex-wrap" style={{ color: 'var(--color-ink)' }}>
+                        <div className="text-sm font-medium flex items-center gap-2 flex-wrap fg-ink">
                           {it.name}
                           {low && (
                             <span className="fg-pill fg-pill-red text-xs inline-flex items-center gap-1">
@@ -167,7 +167,7 @@ export default function ConsumablesClient({
                             </span>
                           )}
                         </div>
-                        <div className="text-xs fg-mono" style={{ color: 'var(--color-muted)' }}>
+                        <div className="text-meta fg-muted">
                           Alert at {fmtQty(it.low_threshold)} {it.unit}
                           {it.notes ? ` · ${it.notes}` : ''}
                         </div>

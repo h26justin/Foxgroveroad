@@ -5,12 +5,14 @@ import { useRouter } from 'next/navigation'
 import { createOneshotTask } from './actions'
 import { uploadAttachment } from '../attachments/actions'
 import { floorLabel } from '@/lib/floors'
+import { Camera, Plus, TriangleAlert, X } from 'lucide-react'
+import { Button, Dialog, Icon, useToast } from '@/components/ui'
 
 const MAX_DIMENSION = 1600
 const JPEG_QUALITY = 0.85
 
 /**
- * Admin-only "+ Post one-shot task" button. Opens a modal where admin
+ * Admin-only "Post task" button. Opens a Dialog (bottom sheet on phones) where admin
  * types a description, optionally picks a room, marks priority, and
  * optionally attaches a photo.
  *
@@ -35,6 +37,7 @@ export default function PostOneshotButton({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const toast = useToast()
 
   function close() {
     if (busy) return
@@ -140,213 +143,161 @@ export default function PostOneshotButton({
       setRoomId('')
       setPriority('normal')
       setPhotoFile(null)
+      toast.success('Task posted')
       startTransition(() => router.refresh())
-    } catch (e: any) {
+    } catch (e) {
       setBusy(false)
-      setError(e?.message ?? 'Something went wrong')
+      setError(e instanceof Error ? e.message : 'Something went wrong')
     }
   }
 
-  if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="fg-btn-gold text-xs"
-        style={{ width: 'auto', padding: '8px 14px' }}
-      >
-        + Post task
-      </button>
-    )
-  }
+  const roomOptions = (() => {
+    // Group rooms by floor, then render optgroups in top-to-bottom order
+    // matching the rest of the app:
+    // Attic (2) → First (1) → Ground (0) → Garden (-1) → House (-2)
+    const byFloor = new Map<number, typeof rooms>()
+    for (const r of rooms) {
+      const arr = byFloor.get(r.floor) ?? []
+      arr.push(r)
+      byFloor.set(r.floor, arr)
+    }
+    const floors = Array.from(byFloor.keys()).sort((a, b) => b - a)
+    return floors.map((floor) => {
+      const inFloor = (byFloor.get(floor) ?? []).slice().sort((a, b) => a.name.localeCompare(b.name))
+      return (
+        <optgroup key={floor} label={floorLabel(floor)}>
+          {inFloor.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.name}
+            </option>
+          ))}
+        </optgroup>
+      )
+    })
+  })()
 
   return (
     <>
-      <div className="fg-panel-backdrop" onClick={close} aria-hidden />
-      <div className="fg-modal" role="dialog">
-        <div className="fg-modal-header">
-          <h3
-            style={{
-              fontFamily: 'var(--font-serif)',
-              fontSize: '18px',
-              color: 'var(--color-ink)',
-            }}
-          >
-            Post a task
-          </h3>
-          <button
-            type="button"
-            onClick={close}
-            disabled={busy}
-            className="fg-panel-close"
-            aria-label="Close"
-          >
-            ×
-          </button>
-        </div>
-        <div className="fg-modal-body">
-          {error && <div className="fg-msg-error mb-3">{error}</div>}
-
-          <p
-            className="text-xs fg-mono mb-4"
-            style={{ color: 'var(--color-muted)' }}
-          >
-            For ad-hoc tasks outside the regular cleaning rota.
-            Cleaners will see this on the housekeeping page.
-          </p>
-
-          <div className="mb-3">
-            <label className="fg-label">What needs doing?</label>
-            <textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              rows={3}
-              autoFocus
-              className="fg-input"
-              placeholder="e.g. Clean garden table — algae build-up"
-              maxLength={2000}
-              disabled={busy}
-            />
+      <Button variant="gold" size="sm" onClick={() => setOpen(true)} icon={<Icon icon={Plus} size={16} />}>
+        Post task
+      </Button>
+      <Dialog
+        open={open}
+        onClose={close}
+        dismissible={!busy}
+        title="Post a task"
+        description="For ad-hoc tasks outside the regular cleaning rota. Cleaners will see this on the housekeeping page."
+        footer={
+          <>
+            <Button variant="ghost" onClick={close} disabled={busy}>
+              Cancel
+            </Button>
+            <Button variant="gold" onClick={handleSubmit} loading={busy} disabled={!description.trim()}>
+              Post task
+            </Button>
+          </>
+        }
+      >
+        {error && (
+          <div className="fg-msg-error mb-3" role="alert">
+            {error}
           </div>
+        )}
 
-          <div className="mb-3">
-            <label className="fg-label">Room (optional)</label>
-            <select
-              value={roomId}
-              onChange={(e) => setRoomId(e.target.value)}
-              className="fg-input"
+        <div className="mb-3">
+          <label className="fg-label" htmlFor="oneshot-description">
+            What needs doing?
+          </label>
+          <textarea
+            id="oneshot-description"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            rows={3}
+            className="fg-input"
+            placeholder="e.g. Clean garden table — algae build-up"
+            maxLength={2000}
+            disabled={busy}
+          />
+        </div>
+
+        <div className="mb-3">
+          <label className="fg-label" htmlFor="oneshot-room">
+            Room (optional)
+          </label>
+          <select
+            id="oneshot-room"
+            value={roomId}
+            onChange={(e) => setRoomId(e.target.value)}
+            className="fg-input"
+            disabled={busy}
+          >
+            <option value="">— no specific room —</option>
+            {roomOptions}
+          </select>
+        </div>
+
+        <fieldset className="mb-3">
+          <legend className="fg-label">Priority</legend>
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant={priority === 'normal' ? 'gold' : 'ghost'}
+              aria-pressed={priority === 'normal'}
+              onClick={() => setPriority('normal')}
               disabled={busy}
             >
-              <option value="">— no specific room —</option>
-              {(() => {
-                // Group rooms by floor, then render optgroups in
-                // top-to-bottom order matching the rest of the app:
-                // Attic (2) → First (1) → Ground (0) → Garden (-1) → House (-2)
-                const byFloor = new Map<number, typeof rooms>()
-                for (const r of rooms) {
-                  const arr = byFloor.get(r.floor) ?? []
-                  arr.push(r)
-                  byFloor.set(r.floor, arr)
-                }
-                const floors = Array.from(byFloor.keys()).sort((a, b) => b - a)
-                return floors.map((floor) => {
-                  const inFloor = (byFloor.get(floor) ?? [])
-                    .slice()
-                    .sort((a, b) => a.name.localeCompare(b.name))
-                  return (
-                    <optgroup key={floor} label={floorLabel(floor)}>
-                      {inFloor.map((r) => (
-                        <option key={r.id} value={r.id}>
-                          {r.name}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )
-                })
-              })()}
-            </select>
+              Normal
+            </Button>
+            <Button
+              size="sm"
+              variant={priority === 'urgent' ? 'danger' : 'ghost'}
+              aria-pressed={priority === 'urgent'}
+              onClick={() => setPriority('urgent')}
+              disabled={busy}
+              icon={<Icon icon={TriangleAlert} size={16} />}
+            >
+              Urgent
+            </Button>
           </div>
+        </fieldset>
 
-          <div className="mb-3">
-            <label className="fg-label">Priority</label>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setPriority('normal')}
-                className={
-                  priority === 'normal' ? 'fg-btn-gold' : 'fg-btn-ghost'
-                }
-                style={{ width: 'auto', padding: '6px 12px', fontSize: 12 }}
+        <div className="mb-1">
+          <span className="fg-label">Photo (optional)</span>
+          {photoFile ? (
+            <div className="text-meta flex items-center gap-2 fg-muted">
+              <Icon icon={Camera} size={14} />
+              <span className="truncate">{photoFile.name}</span>
+              <Button
+                variant="subtle"
+                size="sm"
+                onClick={() => setPhotoFile(null)}
                 disabled={busy}
+                icon={<Icon icon={X} size={14} />}
               >
-                Normal
-              </button>
-              <button
-                type="button"
-                onClick={() => setPriority('urgent')}
-                className={
-                  priority === 'urgent' ? 'fg-btn-gold' : 'fg-btn-ghost'
-                }
-                style={{
-                  width: 'auto',
-                  padding: '6px 12px',
-                  fontSize: 12,
-                  ...(priority === 'urgent'
-                    ? { background: 'var(--color-red)', color: 'white' }
-                    : {}),
-                }}
-                disabled={busy}
-              >
-                ⚠ Urgent
-              </button>
+                Remove
+              </Button>
             </div>
-          </div>
-
-          <div className="mb-3">
-            <label className="fg-label">Photo (optional)</label>
-            {photoFile ? (
-              <div
-                className="text-xs fg-mono flex items-center gap-2"
-                style={{ color: 'var(--color-muted)' }}
-              >
-                <span>📷 {photoFile.name}</span>
-                <button
-                  type="button"
-                  onClick={() => setPhotoFile(null)}
-                  disabled={busy}
-                  className="fg-mono"
-                  style={{
-                    color: 'var(--color-red)',
-                    textDecoration: 'underline',
-                    background: 'transparent',
-                    border: 'none',
-                    cursor: 'pointer',
-                  }}
-                >
-                  remove
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={busy}
-                className="fg-btn-ghost text-xs"
-                style={{ width: 'auto', padding: '6px 12px' }}
-              >
-                📷 Add photo
-              </button>
-            )}
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handlePhotoChosen}
-              style={{ display: 'none' }}
-            />
-          </div>
+          ) : (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={busy}
+              icon={<Icon icon={Camera} size={16} />}
+            >
+              Add photo
+            </Button>
+          )}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handlePhotoChosen}
+            className="hidden"
+            aria-label="Choose a photo"
+          />
         </div>
-        <div className="fg-modal-footer">
-          <button
-            type="button"
-            onClick={close}
-            disabled={busy}
-            className="fg-btn-ghost"
-            style={{ width: 'auto', padding: '8px 14px' }}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={busy || !description.trim()}
-            className="fg-btn-gold"
-            style={{ width: 'auto', padding: '8px 18px' }}
-          >
-            {busy ? 'Posting…' : 'Post task'}
-          </button>
-        </div>
-      </div>
+      </Dialog>
     </>
   )
 }
