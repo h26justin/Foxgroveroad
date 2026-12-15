@@ -1,6 +1,6 @@
 import 'server-only'
 import { z } from 'zod'
-import { fileBlock, runStructured } from '@/lib/ai/client'
+import { aiEnabled, fileBlock, runStructured } from '@/lib/ai/client'
 import { getCurrentProfile } from '@/lib/auth'
 
 /** Suggested issue categories (free text in the DB; this is the AI's vocabulary). */
@@ -41,6 +41,7 @@ export async function triageIssue(input: {
   | { ok: true; priority: 'low' | 'normal' | 'high' | 'urgent'; category: string; trade: string | null; summary: string }
   | { ok: false; reason: string }
 > {
+  if (!(await aiEnabled())) return { ok: false, reason: 'disabled' }
   const description = input.description.trim().slice(0, 4000)
   if (!description) return { ok: false, reason: 'Describe the issue first.' }
 

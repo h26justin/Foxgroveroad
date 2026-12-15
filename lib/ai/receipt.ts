@@ -1,6 +1,6 @@
 import 'server-only'
 import { z } from 'zod'
-import { fileBlock, runStructured } from '@/lib/ai/client'
+import { aiEnabled, fileBlock, runStructured } from '@/lib/ai/client'
 import { getCurrentProfile } from '@/lib/auth'
 
 /**
@@ -42,6 +42,7 @@ export async function extractReceipt(file: {
   | { ok: true; date: string | null; amountPence: number | null; category: string | null; description: string | null }
   | { ok: false; reason: string }
 > {
+  if (!(await aiEnabled())) return { ok: false, reason: 'disabled' }
   const block = fileBlock(file)
   if (!block) return { ok: false, reason: 'Unsupported file type — use a photo (JPEG/PNG/WebP) or PDF.' }
   if (file.data.length > 20 * 1024 * 1024) return { ok: false, reason: 'File is too large for AI reading.' }

@@ -75,14 +75,14 @@ export async function generateTurnoverPlan(): Promise<{ ok: true; plan: Turnover
   }
   const cleanerName = new Map(((cleanersRes.data as { id: string; name: string }[] | null) ?? []).map((c) => [c.id, c.name]))
 
-  const stays = ((bookingsRes.data as any[]) ?? []).map((b) => {
-    const bed = Array.isArray(b.beds) ? b.beds[0] : b.beds
-    const room = (Array.isArray(bed?.rooms) ? bed.rooms[0] : bed?.rooms)?.name ?? 'Unknown room'
+  const stays = (bookingsRes.data ?? []).map((b) => {
+    const bed = one(b.beds)
+    const room = one(bed?.rooms)?.name ?? 'Unknown room'
     return `- ${room} (${bed?.name ?? 'bed'}): ${b.guest_name}, in ${b.check_in}, out ${b.check_out}`
   })
 
-  const templates = ((templatesRes.data as any[]) ?? []).map((t) => {
-    const room = (Array.isArray(t.rooms) ? t.rooms[0] : t.rooms)?.name ?? 'Whole house'
+  const templates = (templatesRes.data ?? []).map((t) => {
+    const room = one(t.rooms)?.name ?? 'Whole house'
     return `- [${t.task_kind}] ${room} — ${t.name}; ~${t.estimated_minutes ?? 15} min${
       t.frequency_days ? `; every ${t.frequency_days} days` : ''
     }; last done ${lastDone.get(t.id) ?? 'never'}${t.notes ? `; notes: ${String(t.notes).slice(0, 150)}` : ''}`
@@ -98,7 +98,7 @@ export async function generateTurnoverPlan(): Promise<{ ok: true; plan: Turnover
   const hours = [...hoursByCleaner.entries()].map(
     ([id, e]) => `- ${cleanerName.get(id) ?? 'Cleaner'}: ${e.total.toFixed(1)} h over ${e.days.size} days in the last 4 weeks`,
   )
-  const shifts = ((shiftsRes.data as any[]) ?? []).map(
+  const shifts = (shiftsRes.data ?? []).map(
     (s) => `- ${cleanerName.get(s.cleaner_id) ?? 'Cleaner'}: ${s.shift_date}${s.start_time ? ` ${s.start_time}-${s.end_time ?? ''}` : ''}`,
   )
 
@@ -130,6 +130,11 @@ export async function generateTurnoverPlan(): Promise<{ ok: true; plan: Turnover
     .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d.date) && d.tasks.length > 0)
     .sort((a, b) => a.date.localeCompare(b.date))
   return { ok: true, plan }
+}
+
+/** PostgREST embeds may type as object or array; take the first. */
+function one<T>(x: T | T[] | null | undefined): T | null {
+  return (Array.isArray(x) ? x[0] : x) ?? null
 }
 
 function addDays(iso: string, n: number): string {

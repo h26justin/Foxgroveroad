@@ -73,7 +73,13 @@ export async function logUsage(
       (usage?.input_tokens ?? 0) +
       (usage?.cache_read_input_tokens ?? 0) +
       (usage?.cache_creation_input_tokens ?? 0)
-    const { error } = await (admin as any).from('ai_usage').insert({
+    // ai_usage isn't in the generated types until migration 11 is applied.
+    const untyped = admin as unknown as {
+      from: (t: 'ai_usage') => {
+        insert: (row: Record<string, unknown>) => PromiseLike<{ error: { code: string; message: string } | null }>
+      }
+    }
+    const { error } = await untyped.from('ai_usage').insert({
       user_id: userId,
       feature,
       model,
@@ -204,7 +210,7 @@ export async function runStructured<S extends z.ZodType>(opts: {
       ? await anthropic.beta.messages.stream(params).finalMessage()
       : await anthropic.beta.messages.create(params)
 
-    void logUsage(opts.feature, message.model ?? model, message.usage, opts.userId)
+    await logUsage(opts.feature, message.model ?? model, message.usage, opts.userId)
 
     const problem = stopReasonProblem(message.stop_reason)
     if (problem) return { ok: false, reason: problem }

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { Button, useToast } from '@/components/ui'
-import { draftWelcomeNote, saveArrivalNotes } from './ai-actions'
+import { draftWelcomeNote, saveWelcomeNote } from './ai-actions'
 
 export type DraftableBooking = { id: string; label: string }
 
@@ -26,8 +26,8 @@ export function WelcomeNoteDrafter({ bookings }: { bookings: DraftableBooking[] 
 
   function save() {
     startSave(async () => {
-      const res = await saveArrivalNotes(note).catch(() => ({ ok: false as const, error: 'Something went wrong.' }))
-      if (res.ok) toast.success('Saved to arrival notes.')
+      const res = await saveWelcomeNote(bookingId, note).catch(() => ({ ok: false as const, error: 'Something went wrong.' }))
+      if (res.ok) toast.success('Saved to this booking’s arrival packet.')
       else setError(res.error)
     })
   }
@@ -75,7 +75,7 @@ export function WelcomeNoteDrafter({ bookings }: { bookings: DraftableBooking[] 
                 onChange={(e) => setNote(e.target.value)}
               />
               <p className="text-xs fg-mono" style={{ color: 'var(--color-muted)' }}>
-                AI draft — check the facts. Saving replaces &ldquo;Other arrival notes&rdquo;, which every arrival packet shows.
+                AI draft — check the facts. Saving adds it to this booking’s arrival packet only.
               </p>
               <div className="flex gap-2 flex-wrap">
                 <Button type="button" size="sm" loading={saving} disabled={!note.trim()} onClick={save}>

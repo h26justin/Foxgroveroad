@@ -14,6 +14,12 @@ import {
   saveRoomOrder,
 } from './actions'
 import { togglePrearrivalCheck } from '../house/actions'
+import {
+  CompletionPhotoPrompt,
+  CompletionPhotoSlot,
+  CompletionPhotosProvider,
+  type CompletionPhotoThumb,
+} from './CompletionPhoto'
 
 // ─── Types ────────────────────────────────────────────────────────────
 
@@ -113,7 +119,12 @@ export default function HousekeepingClient({
   roomStatuses,
   plants,
   showPlanLink = false,
+  completionPhotos = {},
+  completionPhotosEnabled = false,
 }: {
+  /** Turnover completion photos, keyed by task_completions.id. */
+  completionPhotos?: Record<string, CompletionPhotoThumb[]>
+  completionPhotosEnabled?: boolean
   dueTasks: DueTask[]
   completions: Completion[]
   rooms: Room[]
@@ -152,6 +163,7 @@ export default function HousekeepingClient({
   // Held in client state so optimistic ticks don't require a refetch.
   const [dueTasks, setDueTasks] = useState<DueTask[]>(initialDueTasks)
   const [completions, setCompletions] = useState<Completion[]>(initialCompletions)
+  const [photoPrompt, setPhotoPrompt] = useState<{ completionId: string; taskName: string } | null>(null)
   const [toast, setToast] = useState<{
     message: string
     completionId: string | null
@@ -394,9 +406,13 @@ export default function HousekeepingClient({
           name: task.name,
           room_id: task.room_id,
           rooms: room ? { id: room.id, name: room.name } : null,
+          task_kind: task.task_kind,
         },
       }
       setCompletions((prev) => [newCompletion, ...prev])
+      if (completionPhotosEnabled && task.task_kind === 'turnover') {
+        setPhotoPrompt({ completionId: result.completionId, taskName: task.name })
+      }
 
       setToast({
         message: '✓ Marked complete',
@@ -617,7 +633,17 @@ export default function HousekeepingClient({
 
   // ─── Render ──────────────────────────────────────────────────────────
   return (
+    <CompletionPhotosProvider
+      value={{ enabled: completionPhotosEnabled, photos: completionPhotos, isAdmin, canUpload: canTick }}
+    >
     <div>
+      {photoPrompt && (
+        <CompletionPhotoPrompt
+          completionId={photoPrompt.completionId}
+          taskName={photoPrompt.taskName}
+          onDismiss={() => setPhotoPrompt(null)}
+        />
+      )}
       {/* Header */}
       <div className="mb-5">
         <p
@@ -869,6 +895,7 @@ export default function HousekeepingClient({
         />
       )}
     </div>
+    </CompletionPhotosProvider>
   )
 }
 
@@ -1161,6 +1188,8 @@ function CompletedSection({
                   {taskName}
                 </span>
                 <span className="fg-completed-time">{time}</span>
+                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                <CompletionPhotoSlot completionId={c.id} taskKind={(c.task_templates as any)?.task_kind} />
                 {allowedToUndo && (
                   <button
                     type="button"

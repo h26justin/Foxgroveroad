@@ -89,6 +89,7 @@ export default async function ExpensesPage() {
         todayISO={new Date().toISOString().slice(0, 10)}
         categoryLabels={CATEGORY_LABEL}
         aiEnabled={ai}
+        schemaReady={schemaReady}
       />
     </>
   )

@@ -19,6 +19,7 @@ Shared contract for every work stream. Change it here first if a stream needs to
 - `consumables(id, name text not null, location text, unit text default 'each', quantity numeric not null default 0, low_threshold numeric not null default 1, notes text, updated_at timestamptz default now(), updated_by uuid references profiles(id))`. RLS: read approved; insert/update admin+cleaner; delete admin.
 - `maintenance_items(id, name text not null, category text, frequency_months int, last_done_on date, next_due_on date, contact_id uuid references contacts(id) on delete set null, notes text, created_at timestamptz default now())`. RLS: read approved; write admin.
 - `booking_requests` add `arrival_token_expires_at timestamptz` (null = derive check_out + 2 days).
+- `booking_requests` add `arrival_note text` (per-booking welcome note shown only on that booking's arrival packet; written by admins).
 - `ai_usage(id, user_id uuid, feature text, model text, input_tokens int, output_tokens int, created_at timestamptz default now())` admin read, service-role insert.
 - feature_flags rows (column `name`): `notifications_inbox`, `ai_assist`, `consumables`, `maintenance`, `reports` (enabled true).
 

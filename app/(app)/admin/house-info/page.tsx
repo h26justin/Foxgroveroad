@@ -42,7 +42,7 @@ export default async function HouseInfoPage({
     .from('house_settings')
     .select('key, value')
 
-  const settings = asSettingsMap((rows as any[]) ?? [])
+  const settings = asSettingsMap(rows ?? [])
 
   let draftable: DraftableBooking[] | null = null
   if (await aiEnabled()) {
@@ -53,10 +53,13 @@ export default async function HouseInfoPage({
       .gte('check_out', todayISO())
       .order('check_in')
       .limit(20)
-    draftable = ((upcoming as any[]) ?? []).map((b) => ({
-      id: b.id as string,
-      label: `${(b.requester as any)?.full_name ?? 'Guest'} · ${formatDateRange(b.check_in, b.check_out)}`,
-    }))
+    draftable = (upcoming ?? []).map((b) => {
+      const requester = Array.isArray(b.requester) ? b.requester[0] : b.requester
+      return {
+        id: b.id,
+        label: `${requester?.full_name ?? 'Guest'} · ${formatDateRange(b.check_in, b.check_out)}`,
+      }
+    })
   }
 
   return (

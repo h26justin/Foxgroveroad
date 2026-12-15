@@ -64,7 +64,7 @@ export default async function ArrivalPacketPage({
       .eq('status', 'approved')
       .maybeSingle()
 
-  let res = await lookup(`${BOOKING_COLS}, arrival_token_expires_at`)
+  let res = await lookup(`${BOOKING_COLS}, arrival_token_expires_at, arrival_note`)
   if (res.error?.code === '42703') res = await lookup(BOOKING_COLS)
 
   const booking = res.data
@@ -179,6 +179,12 @@ export default async function ArrivalPacketPage({
         {settings.fridge_notes && (
           <Section title="In the kitchen">
             <Paragraph>{settings.fridge_notes}</Paragraph>
+          </Section>
+        )}
+
+        {b.arrival_note && (
+          <Section title="A note for you">
+            <Paragraph>{b.arrival_note}</Paragraph>
           </Section>
         )}
 

@@ -34,6 +34,8 @@ At claude.ai/code → environment picker → **Add environment**:
 | `SUPABASE_SERVICE_ROLE_KEY` | admin server actions | **bypasses RLS — leave out unless a task needs it** |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | web push | optional |
 | `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | email mirror | optional; cloud sessions could send real email |
+| `ANTHROPIC_API_KEY` | AI features (Ask the house, receipts, issue triage, welcome notes, turnover planner, weekly digest) | optional, server only; AI UI is hidden when unset. Cloud sessions would make real, billed API calls |
+| `CRON_SECRET` | `/api/cron/weekly-digest` (Vercel Cron, Mondays 07:13 UTC) | optional; Vercel sends it as `Authorization: Bearer …` |
 
 Copy values from the Vercel project settings — never paste them into code or chat.
 

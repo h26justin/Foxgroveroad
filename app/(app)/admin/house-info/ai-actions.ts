@@ -1,5 +1,7 @@
 'use server'
 
+import { isMissingSchemaError } from '@/lib/types/new-tables'
+
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { requireRole } from '@/lib/auth'
@@ -76,17 +78,29 @@ export async function draftWelcomeNote(
   return { ok: true, note: res.data.note.trim().slice(0, 2000) }
 }
 
-/** Save the (edited) draft into the `arrival_notes` house setting. */
-export async function saveArrivalNotes(text: string): Promise<{ ok: true } | { ok: false; error: string }> {
-  const me = await requireRole(['admin'])
-  const value = String(text ?? '').trim().slice(0, 2000)
+/**
+ * Save the (edited) draft as this booking's personal welcome note
+ * (booking_requests.arrival_note, added by db/11_improvements.sql). It is
+ * shown only on that booking's arrival packet — never on other guests'.
+ */
+export async function saveWelcomeNote(
+  bookingRequestId: string,
+  text: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  await requireRole(['admin'])
+  if (!/^[0-9a-f-]{36}$/i.test(String(bookingRequestId))) return { ok: false, error: 'Pick a booking first.' }
+  const value = String(text ?? '').trim().slice(0, 2000) || null
   const supabase = await createClient()
   const { error } = await supabase
-    .from('house_settings')
-    .upsert({ key: 'arrival_notes', value, updated_by: me.id, updated_at: new Date().toISOString() } as never, {
-      onConflict: 'key',
-    })
-  if (error) return { ok: false, error: error.message }
+    .from('booking_requests')
+    .update({ arrival_note: value } as never)
+    .eq('id', bookingRequestId)
+  if (error) {
+    if (isMissingSchemaError(error)) {
+      return { ok: false, error: 'Per-booking notes need db/11_improvements.sql to be applied first.' }
+    }
+    return { ok: false, error: error.message }
+  }
   revalidatePath('/admin/house-info')
   return { ok: true }
 }

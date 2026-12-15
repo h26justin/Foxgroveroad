@@ -64,6 +64,7 @@ export type ExpenseExtras = {
 }
 export type BookingRequestExtras = {
   arrival_token_expires_at: string | null
+  arrival_note: string | null
 }
 
 /** Postgres errors meaning "migration 11 not applied yet". */
