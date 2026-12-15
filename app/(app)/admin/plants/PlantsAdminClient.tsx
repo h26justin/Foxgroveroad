@@ -129,7 +129,6 @@ function PlantRowAdmin({
       <div style={{ flex: 1, minWidth: 0 }}>
         <div
           style={{
-            fontFamily: 'var(--font-serif)',
             fontSize: 16,
             color: 'var(--color-ink)',
           }}
@@ -239,7 +238,6 @@ function PlantForm({
     >
       <h3
         style={{
-          fontFamily: 'var(--font-serif)',
           fontSize: 18,
           color: 'var(--color-ink)',
           marginBottom: 12,

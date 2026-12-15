@@ -81,7 +81,6 @@ export default function AddGuestButton({
         <div className="fg-modal-header">
           <h3
             style={{
-              fontFamily: 'var(--font-serif)',
               fontSize: '18px',
               color: 'var(--color-ink)',
             }}

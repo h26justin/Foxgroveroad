@@ -115,11 +115,7 @@ export default async function GuestsIndexPage() {
       <div className="flex items-start justify-between gap-4 mb-6 flex-wrap">
         <div>
           <h1
-            className="text-3xl mb-1"
-            style={{
-              fontFamily: 'var(--font-serif)',
-              color: 'var(--color-ink)',
-            }}
+            className="text-3xl mb-1 fg-ink"
           >
             Guests
           </h1>
@@ -165,11 +161,7 @@ export default async function GuestsIndexPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 mb-1 flex-wrap">
                       <span
-                        className="text-base"
-                        style={{
-                          fontFamily: 'var(--font-serif)',
-                          color: 'var(--color-ink)',
-                        }}
+                        className="text-base fg-ink"
                       >
                         {g.full_name}
                       </span>

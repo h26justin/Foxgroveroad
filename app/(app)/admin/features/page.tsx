@@ -17,8 +17,7 @@ export default async function FeaturesAdminPage({
     <div className="max-w-3xl">
       <div className="mb-8">
         <h1
-          className="text-3xl mb-2"
-          style={{ fontFamily: 'var(--font-serif)', color: 'var(--color-ink)' }}
+          className="text-3xl mb-2 fg-ink"
         >
           Features
         </h1>
@@ -43,11 +42,7 @@ export default async function FeaturesAdminPage({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 mb-1 flex-wrap">
                     <span
-                      className="text-base"
-                      style={{
-                        fontFamily: 'var(--font-serif)',
-                        color: 'var(--color-ink)',
-                      }}
+                      className="text-base fg-ink"
                     >
                       {feat.label}
                     </span>

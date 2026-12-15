@@ -305,7 +305,7 @@ function Stat({ label, value }: { label: string; value: string }) {
       <div className="text-meta fg-muted">
         {label}
       </div>
-      <div className="text-2xl fg-num" style={{ fontFamily: 'var(--font-serif)', color: 'var(--color-ink)' }}>
+      <div className="text-2xl fg-num fg-ink">
         {value}
       </div>
     </div>
@@ -316,7 +316,7 @@ function Report({ title, description, children }: { title: string; description: 
   const id = `report-${title.toLowerCase().replace(/[^a-z]+/g, '-')}`
   return (
     <section className="fg-card p-4 mb-6" aria-labelledby={id}>
-      <h2 id={id} className="text-xl mb-1" style={{ fontFamily: 'var(--font-serif)', color: 'var(--color-ink)' }}>
+      <h2 id={id} className="text-xl mb-1 fg-ink">
         {title}
       </h2>
       <p className="text-xs mb-3 fg-muted">

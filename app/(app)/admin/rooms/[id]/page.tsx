@@ -1,4 +1,6 @@
+import { ConciergeBell, ListChecks, Bath, BedDouble, CookingPot, DoorOpen, House, Sofa, UtensilsCrossed, WashingMachine, type LucideIcon } from 'lucide-react'
 import Link from 'next/link'
+import { EmptyState, Icon, PageHeader, SubmitButton } from '@/components/ui'
 import { requireAdmin } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { floorLabel } from '@/lib/floors'
@@ -11,15 +13,15 @@ import {
   setManualTurnover,
 } from './actions'
 
-const TYPE_META: Record<string, { label: string; icon: string }> = {
-  bedroom: { label: 'Bedroom', icon: '🛏' },
-  bathroom: { label: 'Bathroom', icon: '🛁' },
-  kitchen: { label: 'Kitchen', icon: '🍳' },
-  dining: { label: 'Dining', icon: '🍽' },
-  living: { label: 'Living', icon: '🛋' },
-  utility: { label: 'Utility', icon: '🧺' },
-  common: { label: 'Common', icon: '↗' },
-  global: { label: 'Global', icon: '🏠' },
+const TYPE_META: Record<string, { label: string; icon: LucideIcon }> = {
+  bedroom: { label: 'Bedroom', icon: BedDouble },
+  bathroom: { label: 'Bathroom', icon: Bath },
+  kitchen: { label: 'Kitchen', icon: CookingPot },
+  dining: { label: 'Dining', icon: UtensilsCrossed },
+  living: { label: 'Living', icon: Sofa },
+  utility: { label: 'Utility', icon: WashingMachine },
+  common: { label: 'Common', icon: DoorOpen },
+  global: { label: 'Global', icon: House },
 }
 
 const SCHEDULE_OPTIONS: { value: string; label: string }[] = [
@@ -90,13 +92,9 @@ export default async function AdminRoomDetailPage({
   if (!room) {
     return (
       <div className="fg-card p-8 text-center">
-        <p className="text-sm fg-muted">
+        <p className="text-small fg-muted">
           Room not found.{' '}
-          <Link
-            href="/admin/rooms"
-            className="underline"
-            style={{ color: 'var(--color-slate)' }}
-          >
+          <Link href="/admin/rooms" className="fg-link">
             Back to rooms
           </Link>
         </p>
@@ -125,22 +123,22 @@ export default async function AdminRoomDetailPage({
           .eq('room_type', 'bedroom')
           .eq('is_owner_room', false)
           .order('name')
-      : Promise.resolve({ data: [] as any[] }),
+      : Promise.resolve({ data: [] as { id: string; name: string }[] }),
     room.manual_turnover_at && turnoverTaskIds.length > 0
       ? supabase
           .from('task_completions')
           .select('task_template_id')
           .gte('completed_at', room.manual_turnover_at)
           .in('task_template_id', turnoverTaskIds)
-      : Promise.resolve({ data: [] as any[] }),
+      : Promise.resolve({ data: [] as { task_template_id: string }[] }),
   ])
-  const bedroomOptions = (bedroomsRes.data as any[]) ?? []
+  const bedroomOptions = (bedroomsRes.data ?? []) as { id: string; name: string }[]
 
   // Is a manual turnover currently active?
   let manualTurnoverActive = false
   if (room.manual_turnover_at && turnoverTaskIds.length > 0) {
     const tickedSet = new Set(
-      ((completionsRes.data as any[]) ?? []).map((c) => c.task_template_id)
+      ((completionsRes.data ?? []) as { task_template_id: string }[]).map((c) => c.task_template_id)
     )
     manualTurnoverActive = turnoverTaskIds.some((id) => !tickedSet.has(id))
   }
@@ -148,39 +146,26 @@ export default async function AdminRoomDetailPage({
   return (
     <div>
       {/* Header */}
-      <div className="mb-6">
-        <Link
-          href="/admin/rooms"
-          className="text-meta inline-flex items-center gap-1 mb-3 fg-muted"
-        >
-          ← All rooms
-        </Link>
-        <div className="flex items-baseline gap-3 flex-wrap">
-          <span style={{ fontSize: 28 }}>{typeMeta.icon}</span>
-          <h1
-            className="text-2xl md:text-3xl"
-            style={{
-              fontFamily: 'var(--font-serif)',
-              color: 'var(--color-ink)',
-            }}
-          >
+      <PageHeader
+        back={{ href: '/admin/rooms', label: 'All rooms' }}
+        title={
+          <span className="inline-flex items-center gap-2">
+            <Icon icon={typeMeta.icon} size={26} className="fg-muted" />
             {room.name}
-          </h1>
-        </div>
-        <p
-          className="text-small mt-2 fg-muted"
-        >
+          </span>
+        }
+        description={
+          <>
           {floorLabel(room.floor)} ·{' '}
           {typeMeta.label} · {taskList.length} task
           {taskList.length === 1 ? '' : 's'}
           {scheduledCount > 0 &&
             turnaroundCount > 0 &&
             ` (${scheduledCount} scheduled, ${turnaroundCount} turnaround)`}
-        </p>
-        <div className="mt-3">
-          <ReportIssueButton roomId={room.id} roomName={room.name} />
-        </div>
-      </div>
+          </>
+        }
+        actions={<ReportIssueButton roomId={room.id} roomName={room.name} />}
+      />
 
       {saved && <div className="fg-msg-success mb-6">Saved.</div>}
       {deleted && <div className="fg-msg-success mb-6">Task deleted.</div>}
@@ -193,11 +178,7 @@ export default async function AdminRoomDetailPage({
           <div className="fg-card p-4 flex items-center justify-between gap-4 flex-wrap">
             <div className="flex-1 min-w-0">
               <div
-                className="text-sm"
-                style={{
-                  fontFamily: 'var(--font-serif)',
-                  color: 'var(--color-ink)',
-                }}
+                className="text-sm fg-ink"
               >
                 Can fit a travel cot?
               </div>
@@ -205,7 +186,7 @@ export default async function AdminRoomDetailPage({
                 className="text-meta mt-1 fg-muted"
               >
                 Used to warn admins when a guest needs a cot but the room
-                they're assigned to is too small for one.
+                they&rsquo;re assigned to is too small for one.
               </div>
             </div>
             <form action={toggleRoomCotCapacity} className="flex gap-2">
@@ -231,14 +212,8 @@ export default async function AdminRoomDetailPage({
               <span
                 className="fg-pill text-xs"
                 style={{
-                  background:
-                    room.can_fit_cot === false
-                      ? 'rgba(204, 51, 51, 0.13)'
-                      : 'rgba(26, 158, 101, 0.13)',
-                  color:
-                    room.can_fit_cot === false
-                      ? 'var(--color-red)'
-                      : 'var(--color-green)',
+                  background: room.can_fit_cot === false ? 'var(--color-danger-soft)' : 'var(--color-success-soft)',
+                  color: room.can_fit_cot === false ? 'var(--color-red)' : 'var(--color-green)',
                 }}
               >
                 {room.can_fit_cot === false ? 'Too small' : 'Cot OK'}
@@ -274,10 +249,9 @@ export default async function AdminRoomDetailPage({
                   <option key={b.id} value={b.id}>{b.name}</option>
                 ))}
               </select>
-              <button type="submit" className="fg-btn-gold text-xs"
-                style={{ width: 'auto', padding: '8px 14px' }}>
+              <SubmitButton variant="gold" size="sm">
                 Save link
-              </button>
+              </SubmitButton>
             </form>
           </div>
         </section>
@@ -291,23 +265,19 @@ export default async function AdminRoomDetailPage({
             className="fg-card p-4"
             style={
               manualTurnoverActive
-                ? {
-                    background: 'rgba(168, 134, 46, 0.08)',
-                    borderColor: 'rgba(168, 134, 46, 0.3)',
-                  }
+                ? { background: 'var(--color-gold-tint)', borderColor: 'var(--color-gold-border)' }
                 : undefined
             }
           >
             {manualTurnoverActive ? (
               <>
                 <div
-                  className="text-sm mb-1"
-                  style={{
-                    fontFamily: 'var(--font-serif)',
-                    color: 'var(--color-ink)',
-                  }}
+                  className="text-sm mb-1 fg-ink"
                 >
-                  🛎 Turnover in progress
+                  <span className="inline-flex items-center gap-1.5">
+                    <Icon icon={ConciergeBell} size={16} className="fg-tone-gold" />
+                    Turnover in progress
+                  </span>
                 </div>
                 <div
                   className="text-meta mb-3 fg-muted"
@@ -340,11 +310,7 @@ export default async function AdminRoomDetailPage({
             ) : (
               <>
                 <div
-                  className="text-sm mb-1"
-                  style={{
-                    fontFamily: 'var(--font-serif)',
-                    color: 'var(--color-ink)',
-                  }}
+                  className="text-sm mb-1 fg-ink"
                 >
                   Start turnover now
                 </div>
@@ -369,7 +335,10 @@ export default async function AdminRoomDetailPage({
                     className="fg-btn-gold text-xs"
                     style={{ width: 'auto', padding: '8px 14px' }}
                   >
-                    🛎 Start turnover now
+                    <span className="inline-flex items-center gap-1.5">
+                      <Icon icon={ConciergeBell} size={16} />
+                      Start turnover now
+                    </span>
                   </button>
                 </form>
               </>
@@ -422,16 +391,14 @@ export default async function AdminRoomDetailPage({
               id="new-notes"
               name="notes"
               rows={2}
-              placeholder="Special instructions, e.g. ⚠️ Use microfibre cloth only"
+              placeholder="Special instructions, e.g. Use microfibre cloth only"
               className="fg-input"
               style={{ resize: 'vertical' }}
             />
           </div>
 
           <div className="flex justify-end">
-            <button type="submit" className="fg-btn-gold">
-              Add task
-            </button>
+            <SubmitButton variant="gold">Add task</SubmitButton>
           </div>
         </form>
       </section>
@@ -443,11 +410,12 @@ export default async function AdminRoomDetailPage({
         </h2>
 
         {taskList.length === 0 ? (
-          <div className="fg-card p-8 text-center">
-            <p className="text-sm fg-muted">
-              No tasks yet for this room. Add one above to get started.
-            </p>
-          </div>
+          <EmptyState
+            icon={ListChecks}
+            compact
+            title="No tasks yet for this room"
+            body="Add one above to get started."
+          />
         ) : (
           <form action={bulkUpdateTaskKinds}>
             <input type="hidden" name="room_id" value={room.id} />
@@ -467,11 +435,7 @@ export default async function AdminRoomDetailPage({
                   <div className="flex items-start gap-3 flex-wrap">
                     <div className="min-w-0 flex-1" style={{ minWidth: 200 }}>
                       <div
-                        className="text-base"
-                        style={{
-                          fontFamily: 'var(--font-serif)',
-                          color: 'var(--color-ink)',
-                        }}
+                        className="text-base fg-ink"
                       >
                         {task.name}
                       </div>
@@ -500,20 +464,18 @@ export default async function AdminRoomDetailPage({
                         </span>
                         <Link
                           href={`/admin/rooms/${room.id}/tasks/${task.id}`}
-                          className="text-meta underline-offset-4 hover:underline"
-                          style={{ color: 'var(--color-blue)' }}
+                          className="text-small fg-link inline-flex items-center min-h-[32px]"
                         >
                           Edit
                         </Link>
                       </div>
                     </div>
                     <div className="shrink-0">
-                      <label
-                        className="text-label block mb-1 fg-muted"
-                      >
-                        KIND
+                      <label className="fg-label" htmlFor={`kind_${task.id}`}>
+                        Kind
                       </label>
                       <select
+                        id={`kind_${task.id}`}
                         name={`kind_${task.id}`}
                         defaultValue={task.task_kind ?? 'recurring'}
                         className="fg-input"
@@ -530,14 +492,11 @@ export default async function AdminRoomDetailPage({
             </div>
 
             <div className="sticky bottom-2 fg-card p-3 flex items-center justify-between gap-3 flex-wrap"
-              style={{ background: 'var(--color-cream)' }}>
+              style={{ background: 'var(--color-surface)', boxShadow: 'var(--shadow-pop)' }}>
               <span className="text-meta fg-muted">
                 Change task kinds above, then save once for the whole room.
               </span>
-              <button type="submit" className="fg-btn-gold"
-                style={{ width: 'auto', padding: '8px 18px' }}>
-                Save kinds
-              </button>
+              <SubmitButton variant="gold">Save kinds</SubmitButton>
             </div>
           </form>
         )}

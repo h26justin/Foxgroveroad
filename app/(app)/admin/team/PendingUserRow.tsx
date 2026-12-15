@@ -47,11 +47,7 @@ export default function PendingUserRow({
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
             <span
-              className="text-base"
-              style={{
-                fontFamily: 'var(--font-serif)',
-                color: 'var(--color-ink)',
-              }}
+              className="text-base fg-ink"
             >
               {fullName}
             </span>

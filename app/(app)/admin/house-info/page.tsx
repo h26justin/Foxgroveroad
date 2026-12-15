@@ -72,8 +72,7 @@ export default async function HouseInfoPage({
           ← Back to admin
         </Link>
         <h1
-          className="text-3xl mb-2"
-          style={{ fontFamily: 'var(--font-serif)', color: 'var(--color-ink)' }}
+          className="text-3xl mb-2 fg-ink"
         >
           House info
         </h1>

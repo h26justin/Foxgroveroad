@@ -39,11 +39,7 @@ export default async function AwaitingApprovalPage() {
 
         <div className="fg-card-elevated p-6">
           <h1
-            className="text-2xl mb-3"
-            style={{
-              fontFamily: 'var(--font-serif)',
-              color: 'var(--color-ink)',
-            }}
+            className="text-2xl mb-3 fg-ink"
           >
             Awaiting approval
           </h1>

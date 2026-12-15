@@ -152,11 +152,7 @@ export default function GuestDetailClient({
       <div className="mb-6">
         <div className="flex items-center gap-2 mb-1 flex-wrap">
           <h1
-            className="text-3xl"
-            style={{
-              fontFamily: 'var(--font-serif)',
-              color: 'var(--color-ink)',
-            }}
+            className="text-3xl fg-ink"
           >
             {guest.full_name}
           </h1>
@@ -418,11 +414,7 @@ function StayRow({ stay }: { stay: Stay }) {
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="min-w-0">
           <div
-            className="text-sm"
-            style={{
-              fontFamily: 'var(--font-serif)',
-              color: 'var(--color-ink)',
-            }}
+            className="text-sm fg-ink"
           >
             {ci.toLocaleDateString('en-GB', {
               day: 'numeric',

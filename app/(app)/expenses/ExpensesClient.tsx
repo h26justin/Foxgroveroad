@@ -624,7 +624,7 @@ function SummaryChip({ label, amount }: { label: string; amount: number }) {
       <div className="text-meta fg-muted">
         {label}
       </div>
-      <div className="text-2xl fg-num" style={{ fontFamily: 'var(--font-serif)', color: 'var(--color-ink)' }}>
+      <div className="text-2xl fg-num fg-ink">
         {formatGBP(amount)}
       </div>
     </div>

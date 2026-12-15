@@ -70,11 +70,7 @@ export default function UpdatePasswordPage() {
       <div className="w-full max-w-[420px]">
         <div className="mb-6 text-center">
           <h1
-            className="text-3xl"
-            style={{
-              fontFamily: 'var(--font-serif)',
-              color: 'var(--color-ink)',
-            }}
+            className="text-3xl fg-ink"
           >
             Set a new password
           </h1>

@@ -1,17 +1,20 @@
+import { Bath, BedDouble, CookingPot, DoorOpen, House, Sofa, UtensilsCrossed, WashingMachine, type LucideIcon } from 'lucide-react'
 import Link from 'next/link'
+import { Button, Icon, PageHeader, SubmitButton } from '@/components/ui'
+import ConfirmSubmitButton from '../../../../../_confirm-submit'
 import { requireAdmin } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { updateTaskTemplate, deleteTaskTemplate } from './actions'
 
-const TYPE_META: Record<string, { label: string; icon: string }> = {
-  bedroom: { label: 'Bedroom', icon: '🛏' },
-  bathroom: { label: 'Bathroom', icon: '🛁' },
-  kitchen: { label: 'Kitchen', icon: '🍳' },
-  dining: { label: 'Dining', icon: '🍽' },
-  living: { label: 'Living', icon: '🛋' },
-  utility: { label: 'Utility', icon: '🧺' },
-  common: { label: 'Common', icon: '↗' },
-  global: { label: 'Global', icon: '🏠' },
+const TYPE_META: Record<string, { label: string; icon: LucideIcon }> = {
+  bedroom: { label: 'Bedroom', icon: BedDouble },
+  bathroom: { label: 'Bathroom', icon: Bath },
+  kitchen: { label: 'Kitchen', icon: CookingPot },
+  dining: { label: 'Dining', icon: UtensilsCrossed },
+  living: { label: 'Living', icon: Sofa },
+  utility: { label: 'Utility', icon: WashingMachine },
+  common: { label: 'Common', icon: DoorOpen },
+  global: { label: 'Global', icon: House },
 }
 
 /**
@@ -110,32 +113,16 @@ export default async function AdminTaskEditPage({
 
   return (
     <div className="max-w-2xl">
-      {/* Breadcrumb / back */}
-      <div className="mb-6">
-        <Link
-          href={`/admin/rooms/${roomId}`}
-          className="text-meta inline-flex items-center gap-1 mb-3 fg-muted"
-        >
-          ← {currentRoom?.name ?? 'Back to room'}
-        </Link>
-        <div className="flex items-baseline gap-3">
-          <span style={{ fontSize: 22 }}>{typeMeta.icon}</span>
-          <h1
-            className="text-2xl"
-            style={{
-              fontFamily: 'var(--font-serif)',
-              color: 'var(--color-ink)',
-            }}
-          >
+      <PageHeader
+        back={{ href: `/admin/rooms/${roomId}`, label: currentRoom?.name ?? 'Back to room' }}
+        title={
+          <span className="inline-flex items-center gap-2">
+            <Icon icon={typeMeta.icon} size={22} className="fg-muted" />
             Edit task
-          </h1>
-        </div>
-        <p
-          className="text-small mt-1 fg-muted"
-        >
-          {task.name}
-        </p>
-      </div>
+          </span>
+        }
+        description={task.name}
+      />
 
       {saved && <div className="fg-msg-success mb-4">Saved.</div>}
       {error && <div className="fg-msg-error mb-4">{error}</div>}
@@ -183,7 +170,7 @@ export default async function AdminTaskEditPage({
             ))}
           </select>
           <p className="fg-helptext">
-            "On turnaround" means the task fires when a guest checks out and a
+            &ldquo;On turnaround&rdquo; means the task fires when a guest checks out and a
             new one is due — sheets, towels, etc. Everything else repeats on
             its day count.
           </p>
@@ -202,7 +189,7 @@ export default async function AdminTaskEditPage({
               const meta = TYPE_META[r.room_type] ?? TYPE_META.common
               return (
                 <option key={r.id} value={r.id}>
-                  {meta.icon} {r.name}
+                  {meta.label} · {r.name}
                 </option>
               )
             })}
@@ -217,7 +204,7 @@ export default async function AdminTaskEditPage({
             name="notes"
             rows={3}
             defaultValue={task.notes ?? ''}
-            placeholder="Special instructions, e.g. ⚠️ Use microfibre cloth only"
+            placeholder="Special instructions, e.g. Use microfibre cloth only"
             className="fg-input"
             style={{ resize: 'vertical' }}
           />
@@ -225,19 +212,10 @@ export default async function AdminTaskEditPage({
 
         {/* Actions */}
         <div className="flex flex-col-reverse md:flex-row md:items-center md:justify-between gap-3 pt-2">
-          <Link
-            href={`/admin/rooms/${roomId}`}
-            className="fg-btn-ghost text-sm text-center"
-          >
+          <Button href={`/admin/rooms/${roomId}`} variant="ghost">
             Cancel
-          </Link>
-          <button
-            type="submit"
-            className="fg-btn-primary"
-            style={{ width: 'auto' }}
-          >
-            Save changes
-          </button>
+          </Button>
+          <SubmitButton>Save changes</SubmitButton>
         </div>
       </form>
 
@@ -245,16 +223,13 @@ export default async function AdminTaskEditPage({
       <form action={deleteTaskTemplate} className="mt-6 flex justify-end">
         <input type="hidden" name="task_id" value={task.id} />
         <input type="hidden" name="room_id" value={roomId} />
-        <button
-          type="submit"
-          className="fg-btn-ghost text-xs"
-          style={{
-            color: 'var(--color-red)',
-            borderColor: 'rgba(204, 51, 51, 0.3)',
-          }}
+        <ConfirmSubmitButton
+          variant="danger"
+          size="sm"
+          confirm={{ title: 'Delete this task?', body: task.name, confirmLabel: 'Delete', tone: 'danger' }}
         >
           Delete this task
-        </button>
+        </ConfirmSubmitButton>
       </form>
     </div>
   )

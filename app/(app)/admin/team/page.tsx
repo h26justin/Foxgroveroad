@@ -91,11 +91,7 @@ export default async function AdminTeamPage({
       <div className="mb-8 flex items-baseline justify-between gap-4 flex-wrap">
         <div>
           <h1
-            className="text-3xl mb-2"
-            style={{
-              fontFamily: 'var(--font-serif)',
-              color: 'var(--color-ink)',
-            }}
+            className="text-3xl mb-2 fg-ink"
           >
             Team
           </h1>
@@ -186,11 +182,7 @@ export default async function AdminTeamPage({
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span
-                        className="text-base"
-                        style={{
-                          fontFamily: 'var(--font-serif)',
-                          color: 'var(--color-ink)',
-                        }}
+                        className="text-base fg-ink"
                       >
                         {p.full_name}
                       </span>
@@ -284,11 +276,7 @@ export default async function AdminTeamPage({
               <div className="flex items-center justify-between gap-4">
                 <div>
                   <div
-                    className="text-base"
-                    style={{
-                      fontFamily: 'var(--font-serif)',
-                      color: 'var(--color-ink)',
-                    }}
+                    className="text-base fg-ink"
                   >
                     {c.name}
                   </div>

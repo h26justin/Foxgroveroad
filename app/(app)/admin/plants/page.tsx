@@ -45,7 +45,6 @@ export default async function AdminPlantsPage() {
       </div>
       <h1
         style={{
-          fontFamily: 'var(--font-serif)',
           fontSize: 28,
           color: 'var(--color-ink)',
           marginBottom: 8,

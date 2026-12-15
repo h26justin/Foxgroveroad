@@ -49,7 +49,7 @@ export default function CompletionPhoto({
         <PhotoUpload
           kind="task_completion"
           entityId={completionId}
-          buttonLabel="📷 Photo"
+          buttonLabel="Photo"
           className="fg-btn-ghost text-xs"
         />
       )}
@@ -80,7 +80,7 @@ export function CompletionPhotoPrompt({
       <PhotoUpload
         kind="task_completion"
         entityId={completionId}
-        buttonLabel="📷 Add photo"
+        buttonLabel="Add photo"
         className="fg-btn-gold text-xs"
         onUploaded={onDismiss}
       />

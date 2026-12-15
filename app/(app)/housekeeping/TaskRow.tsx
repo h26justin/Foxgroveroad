@@ -1,13 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
+import { BedDouble, Check, ConciergeBell, Flag } from 'lucide-react'
+import { Icon } from '@/components/ui'
 import { createOneshotTask } from '../oneshots/actions'
-
-type TaskStatus = 'overdue' | 'due' | 'scheduled' | 'turnaround' | 'no_schedule'
-type TaskKind = 'turnover' | 'recurring' | 'occupied_only'
+import type { TaskKind, TaskStatus } from './types'
 
 export default function TaskRow({
-  taskId,
   name,
   notes,
   status,
@@ -21,7 +20,6 @@ export default function TaskRow({
   onTick,
   onFlagged,
 }: {
-  taskId: string
   name: string
   notes: string | null
   status: TaskStatus
@@ -76,12 +74,10 @@ export default function TaskRow({
       setFlagUrgent(true)
       setFlagBusy(false)
       onFlagged?.(
-        flagUrgent
-          ? `🚩 Flagged "${name}" as urgent redo`
-          : `🚩 Flagged "${name}" for redo`,
+        flagUrgent ? `Flagged "${name}" as urgent redo` : `Flagged "${name}" for redo`,
       )
-    } catch (e: any) {
-      setFlagError(e?.message ?? 'Failed to flag task')
+    } catch (e: unknown) {
+      setFlagError(e instanceof Error ? e.message : 'Failed to flag task')
       setFlagBusy(false)
     }
   }
@@ -97,19 +93,7 @@ export default function TaskRow({
           disabled={isCompleting || flagging}
         >
           <span className="fg-taprow-check-circle">
-            {isCompleting && (
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="3"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                style={{ width: 16, height: 16 }}
-              >
-                <path d="M5 12l5 5L20 7" />
-              </svg>
-            )}
+            {isCompleting && <Icon icon={Check} size={16} strokeWidth={3} />}
           </span>
         </button>
       ) : (
@@ -132,13 +116,13 @@ export default function TaskRow({
           <span style={{ flex: 1 }}>
             {name}
             {taskKind === 'turnover' && (
-              <span className="fg-taprow-kind-pill fg-taprow-kind-turnover">
-                🛎 Turnover
+              <span className="fg-taprow-kind-pill fg-taprow-kind-turnover inline-flex items-center gap-1">
+                <Icon icon={ConciergeBell} size={12} /> Turnover
               </span>
             )}
             {taskKind === 'occupied_only' && (
-              <span className="fg-taprow-kind-pill fg-taprow-kind-occupied">
-                🛏 Guest in room
+              <span className="fg-taprow-kind-pill fg-taprow-kind-occupied inline-flex items-center gap-1">
+                <Icon icon={BedDouble} size={12} /> Guest in room
               </span>
             )}
           </span>
@@ -146,17 +130,17 @@ export default function TaskRow({
             <button
               type="button"
               onClick={() => setFlagging(true)}
-              className="fg-btn-ghost"
+              className="fg-btn-ghost inline-flex items-center gap-1"
               style={{
                 width: 'auto',
                 padding: '2px 8px',
                 fontSize: 11,
-                color: 'var(--color-amber, #A8862E)',
+                color: 'var(--color-amber)',
                 flexShrink: 0,
               }}
               title="Flag this task for redo"
             >
-              🚩 Flag
+              <Icon icon={Flag} size={12} /> Flag
             </button>
           )}
         </div>
@@ -183,7 +167,7 @@ export default function TaskRow({
             style={{
               marginTop: 10,
               padding: 12,
-              background: 'var(--color-cream, #F4F3EF)',
+              background: 'var(--color-cream)',
               border: '1px solid var(--color-warm)',
               borderRadius: 8,
             }}
@@ -261,7 +245,7 @@ export default function TaskRow({
   )
 }
 
-function statusColor(status: TaskStatus): React.CSSProperties {
+function statusColor(status: TaskStatus): CSSProperties {
   if (status === 'overdue') return { color: 'var(--color-red)' }
   if (status === 'due') return { color: 'var(--color-amber)' }
   return { color: 'var(--color-muted)' }

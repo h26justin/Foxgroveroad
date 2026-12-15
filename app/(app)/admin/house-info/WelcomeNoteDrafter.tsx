@@ -34,7 +34,7 @@ export function WelcomeNoteDrafter({ bookings }: { bookings: DraftableBooking[] 
 
   return (
     <section className="fg-card p-6 mb-6 space-y-3" aria-labelledby="welcome-drafter-heading">
-      <h2 id="welcome-drafter-heading" className="text-lg" style={{ fontFamily: 'var(--font-serif)', color: 'var(--color-ink)' }}>
+      <h2 id="welcome-drafter-heading" className="text-lg fg-ink">
         Welcome note
       </h2>
       {bookings.length === 0 ? (

@@ -50,11 +50,7 @@ export default async function PrearrivalTemplatesPage({
           ← House
         </Link>
         <h1
-          className="text-2xl md:text-3xl mb-2"
-          style={{
-            fontFamily: 'var(--font-serif)',
-            color: 'var(--color-ink)',
-          }}
+          className="text-2xl md:text-3xl mb-2 fg-ink"
         >
           Pre-arrival templates
         </h1>
@@ -73,11 +69,7 @@ export default async function PrearrivalTemplatesPage({
           return (
             <section key={room.id} className="fg-card p-5">
               <h2
-                className="text-lg mb-3"
-                style={{
-                  fontFamily: 'var(--font-serif)',
-                  color: 'var(--color-ink)',
-                }}
+                className="text-lg mb-3 fg-ink"
               >
                 🛏 {room.name}
               </h2>

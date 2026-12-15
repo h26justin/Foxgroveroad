@@ -1,4 +1,7 @@
+import { Bath, BedDouble, CookingPot, DoorOpen, House, Sofa, UtensilsCrossed, WashingMachine, type LucideIcon } from 'lucide-react'
 import Link from 'next/link'
+import { DoorClosed } from 'lucide-react'
+import { EmptyState, Icon, PageHeader } from '@/components/ui'
 import { requireAdmin } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { floorLabel } from '@/lib/floors'
@@ -9,16 +12,16 @@ export const revalidate = 60
 
 const TYPE_META: Record<
   string,
-  { label: string; icon: string; color: string }
+  { label: string; icon: LucideIcon; color: string }
 > = {
-  bedroom: { label: 'Bedroom', icon: '🛏', color: 'var(--color-blue)' },
-  bathroom: { label: 'Bathroom', icon: '🛁', color: 'var(--color-blue)' },
-  kitchen: { label: 'Kitchen', icon: '🍳', color: 'var(--color-amber)' },
-  dining: { label: 'Dining', icon: '🍽', color: 'var(--color-amber)' },
-  living: { label: 'Living', icon: '🛋', color: 'var(--color-green)' },
-  utility: { label: 'Utility', icon: '🧺', color: 'var(--color-muted)' },
-  common: { label: 'Common', icon: '↗', color: 'var(--color-muted)' },
-  global: { label: 'Global', icon: '🏠', color: 'var(--color-gold)' },
+  bedroom: { label: 'Bedroom', icon: BedDouble, color: 'var(--color-blue)' },
+  bathroom: { label: 'Bathroom', icon: Bath, color: 'var(--color-blue)' },
+  kitchen: { label: 'Kitchen', icon: CookingPot, color: 'var(--color-amber)' },
+  dining: { label: 'Dining', icon: UtensilsCrossed, color: 'var(--color-amber)' },
+  living: { label: 'Living', icon: Sofa, color: 'var(--color-green)' },
+  utility: { label: 'Utility', icon: WashingMachine, color: 'var(--color-muted)' },
+  common: { label: 'Common', icon: DoorOpen, color: 'var(--color-muted)' },
+  global: { label: 'Global', icon: House, color: 'var(--color-gold)' },
 }
 
 const STATUS_META: Record<
@@ -30,6 +33,16 @@ const STATUS_META: Record<
   needs_cleaning: { label: 'Needs cleaning', color: 'var(--color-red)' },
   in_progress: { label: 'Being cleaned', color: 'var(--color-amber)' },
   ready: { label: 'Ready', color: 'var(--color-green)' },
+}
+
+type RoomRow = {
+  id: string
+  name: string
+  floor: number
+  room_type: string
+  is_owner_room: boolean | null
+  cleaning_status: string | null
+  beds: { id: string; name: string; bed_type: string }[] | null
 }
 
 export default async function AdminRoomsPage() {
@@ -50,12 +63,12 @@ export default async function AdminRoomsPage() {
 
   const taskCountByRoom = new Map<string, number>()
   for (const r of taskRows ?? []) {
-    const id = (r as any).room_id as string
+    const id = (r as { room_id: string }).room_id
     taskCountByRoom.set(id, (taskCountByRoom.get(id) ?? 0) + 1)
   }
 
-  const byFloor = new Map<number, any[]>()
-  for (const r of rooms ?? []) {
+  const byFloor = new Map<number, RoomRow[]>()
+  for (const r of (rooms ?? []) as unknown as RoomRow[]) {
     if (!byFloor.has(r.floor)) byFloor.set(r.floor, [])
     byFloor.get(r.floor)!.push(r)
   }
@@ -66,41 +79,30 @@ export default async function AdminRoomsPage() {
   const totalBedrooms =
     rooms?.filter((r) => r.room_type === 'bedroom').length ?? 0
   const totalBeds =
-    rooms?.reduce((acc, r) => acc + ((r.beds as any[]) || []).length, 0) ?? 0
+    rooms?.reduce((acc, r) => acc + ((r.beds as unknown[] | null) || []).length, 0) ?? 0
   const totalTasks = taskRows?.length ?? 0
 
   return (
     <div>
-      <div className="mb-8">
-        <h1
-          className="text-3xl mb-2"
-          style={{
-            fontFamily: 'var(--font-serif)',
-            color: 'var(--color-ink)',
-          }}
-        >
-          Rooms
-        </h1>
-        <p className="text-small fg-muted">
+      <PageHeader
+        eyebrow="Admin"
+        title="Rooms"
+        description={
+          <>
           {totalRooms} room{totalRooms === 1 ? '' : 's'} ·{' '}
           {totalBedrooms} bedroom{totalBedrooms === 1 ? '' : 's'} ·{' '}
           {totalBeds} bed{totalBeds === 1 ? '' : 's'} ·{' '}
           {totalTasks} task{totalTasks === 1 ? '' : 's'}
-        </p>
-      </div>
+          </>
+        }
+      />
 
       {floorOrder.map((floor) => {
         const floorRooms = byFloor.get(floor) ?? []
         return (
           <section key={floor} className="mb-10">
             <div className="flex items-baseline justify-between mb-3">
-              <h2
-                className="text-xl"
-                style={{
-                  fontFamily: 'var(--font-serif)',
-                  color: 'var(--color-ink)',
-                }}
-              >
+              <h2 className="fg-section-title" style={{ marginBottom: 0 }}>
                 {floorLabel(floor)}
               </h2>
               <span
@@ -124,12 +126,11 @@ export default async function AdminRoomsPage() {
       })}
 
       {totalRooms === 0 && (
-        <div className="fg-card p-8 text-center">
-          <p className="text-sm fg-muted">
-            No rooms set up yet. Run the rooms migration in Supabase to seed
-            the Foxgrove rooms.
-          </p>
-        </div>
+        <EmptyState
+          icon={DoorClosed}
+          title="No rooms set up yet"
+          body="Run the rooms migration in Supabase to seed the Foxgrove rooms."
+        />
       )}
 
       {totalTasks === 0 && totalRooms > 0 && (
@@ -137,16 +138,10 @@ export default async function AdminRoomsPage() {
           className="fg-card mt-10 p-5"
           style={{ borderLeft: '4px solid var(--color-amber)' }}
         >
-          <div
-            className="fg-section-label mb-2"
-            style={{ color: 'var(--color-amber)' }}
-          >
+          <div className="fg-section-label mb-2 fg-tone-amber">
             No task templates yet
           </div>
-          <p
-            className="text-sm"
-            style={{ color: 'var(--color-ink)', lineHeight: 1.6 }}
-          >
+          <p className="text-small fg-ink">
             Run the task-templates ingestion SQL in Supabase to load the
             cleaning checklists captured from your old Sweepy setup.
           </p>
@@ -160,12 +155,12 @@ function RoomCard({
   room,
   taskCount,
 }: {
-  room: any
+  room: RoomRow
   taskCount: number
 }) {
   const typeMeta = TYPE_META[room.room_type] ?? TYPE_META.common
-  const status = STATUS_META[room.cleaning_status] ?? null
-  const beds: any[] = (room.beds as any[]) ?? []
+  const status = room.cleaning_status ? (STATUS_META[room.cleaning_status] ?? null) : null
+  const beds = room.beds ?? []
 
   return (
     <Link
@@ -177,21 +172,16 @@ function RoomCard({
     >
       <div className="flex items-baseline justify-between mb-2">
         <div className="flex items-baseline gap-2 min-w-0">
-          <span style={{ fontSize: 18 }}>{typeMeta.icon}</span>
+          <Icon icon={typeMeta.icon} size={18} className="fg-muted self-center" />
           <h3
-            className="text-base truncate"
-            style={{
-              fontFamily: 'var(--font-serif)',
-              color: 'var(--color-ink)',
-            }}
+            className="text-base truncate fg-ink"
           >
             {room.name}
           </h3>
         </div>
         {room.is_owner_room && (
           <span
-            className="text-label uppercase shrink-0 ml-2"
-            style={{ color: 'var(--color-gold)' }}
+            className="text-label uppercase shrink-0 ml-2 fg-tone-gold"
           >
             owner only
           </span>
@@ -233,13 +223,7 @@ function RoomCard({
       </div>
 
       {beds.length > 0 && (
-        <div
-          className="text-label mt-2 pt-2 border-t"
-          style={{
-            color: 'var(--color-muted)',
-            borderColor: 'var(--color-warm)',
-          }}
-        >
+        <div className="text-meta mt-2 pt-2 border-t fg-muted" style={{ borderColor: 'var(--color-border)' }}>
           {beds.map((b) => b.name).join(' · ')}
         </div>
       )}

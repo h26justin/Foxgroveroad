@@ -122,7 +122,6 @@ export default async function ArrivalPacketPage({
       >
         <h1
           style={{
-            fontFamily: 'var(--font-serif)',
             fontSize: 32,
             color: 'var(--color-ink)',
             marginBottom: 4,

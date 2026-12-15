@@ -508,7 +508,6 @@ export default async function OverviewPage() {
                           >
                             <strong
                               style={{
-                                fontFamily: 'var(--font-serif)',
                                 fontSize: 14,
                                 color: 'var(--color-ink)',
                               }}
