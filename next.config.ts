@@ -47,6 +47,13 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        source: '/invite/:path*',
+        headers: [
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+        ],
+      },
+      {
         source: '/api/calendar/:path*',
         headers: [
           { key: 'Referrer-Policy', value: 'no-referrer' },

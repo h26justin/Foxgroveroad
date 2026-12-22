@@ -1,0 +1,102 @@
+# Foxgrove Road → Home Assistant package. Setup: docs/HOME_ASSISTANT.md
+#
+# Every 5 minutes Home Assistant asks the Foxgrove app which rooms need warming
+# or cooling, does it, and reports back. All traffic goes out from the house.
+#
+# secrets.yaml needs:
+#   foxgrove_climate_url:  "https://<app address>/api/home-assistant/climate"
+#   foxgrove_climate_auth: "Bearer <the HOME_ASSISTANT_TOKEN value>"
+
+rest_command:
+  foxgrove_get:
+    url: !secret foxgrove_climate_url
+    method: get
+    headers:
+      Authorization: !secret foxgrove_climate_auth
+    timeout: 20
+  foxgrove_post:
+    url: !secret foxgrove_climate_url
+    method: post
+    headers:
+      Authorization: !secret foxgrove_climate_auth
+    content_type: "application/json"
+    payload: "{{ body | to_json }}"
+    timeout: 20
+
+automation:
+  - id: foxgrove_room_climate
+    alias: "Foxgrove: get rooms ready for guests"
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: time_pattern
+        minutes: "/5"
+      - trigger: homeassistant
+        event: start
+    actions:
+      - action: rest_command.foxgrove_get
+        response_variable: reply
+        continue_on_error: true
+      - condition: template
+        value_template: "{{ reply is defined and reply.status | default(0) == 200 }}"
+
+      # Tell the app how warm each room is.
+      - variables:
+          readings: >-
+            {% set ns = namespace(rows=[]) %}
+            {% for e in reply.content.entities %}
+              {% set t = state_attr(e, 'current_temperature') %}
+              {% if t is number %}
+                {% set ns.rows = ns.rows + [{'entity_id': e, 'temperature': t}] %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.rows }}
+      - if: "{{ readings | count > 0 }}"
+        then:
+          - action: rest_command.foxgrove_post
+            data:
+              body:
+                readings: "{{ readings }}"
+            continue_on_error: true
+
+      # Carry out each instruction, then confirm it. Anything that didn't take
+      # (device offline, wrong name) isn't confirmed, so it's retried next time.
+      - repeat:
+          for_each: "{{ reply.content.commands }}"
+          sequence:
+            - if: "{{ states(repeat.item.entity_id) not in ['unavailable', 'unknown'] }}"
+              then:
+                - choose:
+                    - conditions: "{{ repeat.item.hvac_mode == 'off' }}"
+                      sequence:
+                        - action: climate.set_hvac_mode
+                          target:
+                            entity_id: "{{ repeat.item.entity_id }}"
+                          data:
+                            hvac_mode: "off"
+                          continue_on_error: true
+                  default:
+                    - action: climate.set_hvac_mode
+                      target:
+                        entity_id: "{{ repeat.item.entity_id }}"
+                      data:
+                        hvac_mode: "{{ repeat.item.hvac_mode }}"
+                      continue_on_error: true
+                    - action: climate.set_temperature
+                      target:
+                        entity_id: "{{ repeat.item.entity_id }}"
+                      data:
+                        temperature: "{{ repeat.item.temperature | float }}"
+                      continue_on_error: true
+                - delay: "00:00:05"
+                - if: >-
+                    {{ states(repeat.item.entity_id) == repeat.item.hvac_mode and
+                       (repeat.item.hvac_mode == 'off' or
+                        (state_attr(repeat.item.entity_id, 'temperature') | float(0)
+                         - repeat.item.temperature | float) | abs < 0.6) }}
+                  then:
+                    - action: rest_command.foxgrove_post
+                      data:
+                        body:
+                          done: "{{ repeat.item.id }}"
+                      continue_on_error: true

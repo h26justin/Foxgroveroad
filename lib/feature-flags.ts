@@ -62,6 +62,18 @@ export const FEATURES = [
       'Admin reports: occupancy, cleaner hours and pay, spend and issue turnaround.',
   },
   {
+    name: 'gatherings',
+    label: 'Gatherings',
+    description:
+      'Plan Christmas, birthdays and big weekends: day plan, guests and RSVPs, meals, table settings, recipes and shared lists.',
+  },
+  {
+    name: 'climate',
+    label: 'Room climate',
+    description:
+      'Warms or cools bedrooms before guests arrive, through Home Assistant. Turning this off stops all new instructions.',
+  },
+  {
     name: 'notifications_inbox',
     label: 'Notifications inbox',
     description:

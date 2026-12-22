@@ -16,6 +16,7 @@ import {
   nextCollections,
   reminderForToday,
 } from '@/lib/bin-collections'
+import { nextGathering } from '@/lib/gatherings/data'
 import BinSection from './BinSection'
 
 // Soft 30s cache. Booking and task data changes through user actions
@@ -164,6 +165,8 @@ export default async function DashboardPage() {
   const issuesEnabled = flags['issues'] !== false
   const oneshotsEnabled = flags['oneshot_tasks'] !== false
 
+  const gathering = flags['gatherings'] !== false ? await nextGathering(today) : null
+
   // Group by booking_request so the same family booking 5 beds shows
   // as one row rather than five.
   const inHouseGroups = groupByRequest(inHouse)
@@ -213,6 +216,15 @@ export default async function DashboardPage() {
           {greetingFor(profile.full_name)}
         </h1>
       </div>
+
+      {gathering && (
+        <Link href={`/gatherings/${gathering.id}`} className="fg-card fg-card-hover p-4 mb-8" style={{ display: 'block' }}>
+          <span className="text-lg" style={{ fontFamily: 'var(--font-serif)', fontWeight: 700 }}>{gathering.name}</span>
+          <span className="text-sm" style={{ display: 'block', color: 'var(--color-muted)' }}>
+            {gathering.starts_on <= today ? 'Happening now' : `Starts ${relativeFromToday(gathering.starts_on)}`} · {formatDateShort(gathering.starts_on)} to {formatDateShort(gathering.ends_on)}
+          </span>
+        </Link>
+      )}
 
       {/* Bin collections (v42) — high priority because the reminder
           banner needs to be seen first thing on visit. */}
