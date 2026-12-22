@@ -2,10 +2,18 @@ import { Database } from 'lucide-react'
 import { Icon } from '@/components/ui'
 
 /**
- * Admin-only hint shown when a feature depends on db/11_improvements.sql
- * and the migration hasn't been applied yet. Renders nothing for others.
+ * Admin-only hint shown when a feature depends on a db/NN_*.sql
+ * migration (11 by default) and it hasn't been applied yet. Renders nothing for others.
  */
-export default function SchemaHint({ show, feature }: { show: boolean; feature?: string }) {
+export default function SchemaHint({
+  show,
+  feature,
+  file = 'db/11_improvements.sql',
+}: {
+  show: boolean
+  feature?: string
+  file?: string
+}) {
   if (!show) return null
   return (
     <div
@@ -15,7 +23,7 @@ export default function SchemaHint({ show, feature }: { show: boolean; feature?:
     >
       <Icon icon={Database} size={16} />
       <span>
-        {feature ? `${feature}: ` : ''}Run <code className="fg-mono">db/11_improvements.sql</code> to enable.
+        {feature ? `${feature}: ` : ''}Run <code className="fg-mono">{file}</code> to enable.
       </span>
     </div>
   )

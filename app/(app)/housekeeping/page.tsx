@@ -13,6 +13,8 @@ import {
   reminderForToday,
   formatBinDate,
 } from '@/lib/bin-collections'
+import { loadStaffBrief } from '@/lib/gatherings/data'
+import StaffBrief from '../gatherings/StaffBrief'
 import BinIcon from '../_bin-icon'
 import HousekeepingClient from './HousekeepingClient'
 import LogHoursWidget from './LogHoursWidget'
@@ -374,8 +376,12 @@ export default async function HousekeepingPage({
     }
   }
 
+  // Tables to lay and jobs for a gathering, today and tomorrow.
+  const brief = flags['gatherings'] !== false ? await loadStaffBrief(today) : { tasks: [], tables: [] }
+
   return (
     <>
+      <StaffBrief {...brief} today={today} />
       {binReminder && <BinReminderBanner reminder={binReminder} />}
       {cleaner && (
         <LogHoursWidget

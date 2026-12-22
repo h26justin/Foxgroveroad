@@ -8,6 +8,8 @@ const PUBLIC_PATHS = [
   '/signup',
   '/auth',
   '/arrival', // tokenised guest arrival packet
+  '/invite', // tokenised gathering invite + RSVP
+  '/api/home-assistant', // handler checks Authorization: Bearer HOME_ASSISTANT_TOKEN
   '/api/calendar', // tokenised iCal feed fetched by calendar apps
   '/api/cron', // Vercel Cron; each handler checks Authorization: Bearer CRON_SECRET
   '/offline',

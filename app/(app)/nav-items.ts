@@ -21,6 +21,8 @@ import {
   ChartColumn,
   Search,
   Bell,
+  PartyPopper,
+  Thermometer,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -113,6 +115,9 @@ export function buildNav({
 
   // ─── MORE → Sections ───
   const sections: NavItem[] = []
+  if (flagOn('gatherings')) {
+    sections.push({ href: '/gatherings', label: 'Gatherings', icon: PartyPopper, match: '/gatherings' })
+  }
   if (flagOn('notifications_inbox')) {
     sections.push({ href: '/notifications', label: 'Inbox', icon: Bell, match: '/notifications', badge: unreadCount > 0 ? unreadCount : undefined })
   }
@@ -154,6 +159,9 @@ export function buildNav({
       admin.push({ href: '/admin/reports', label: 'Reports', icon: ChartColumn, match: '/admin/reports' })
     }
     admin.push({ href: '/admin/house-info', label: 'House info', icon: ClipboardList, match: '/admin/house-info' })
+    if (flagOn('climate')) {
+      admin.push({ href: '/admin/climate', label: 'Room climate', icon: Thermometer, match: '/admin/climate' })
+    }
     admin.push({ href: '/admin/announcements', label: 'Announcements', icon: Megaphone, match: '/admin/announcements' })
     admin.push({ href: '/admin/audit', label: 'Audit log', icon: ScrollText, match: '/admin/audit' })
   }

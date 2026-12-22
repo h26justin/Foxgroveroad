@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { planForBooking } from '@/lib/gatherings/data'
+import GuestPlan from '@/app/invite/GuestPlan'
 import { asSettingsMap } from '@/lib/house-settings'
 
 /**
@@ -72,7 +74,7 @@ export default async function ArrivalPacketPage({
   const b = booking as any
   if (isExpired(b.check_out, b.arrival_token_expires_at)) notFound()
 
-  const [settingsRes, bedsRes] = await Promise.all([
+  const [settingsRes, bedsRes, plans] = await Promise.all([
     admin.from('house_settings').select('key, value'),
     admin
       .from('bookings')
@@ -81,6 +83,7 @@ export default async function ArrivalPacketPage({
       )
       .eq('request_id', b.id)
       .eq('status', 'approved'),
+    planForBooking(b.id, b.check_in, b.check_out),
   ])
 
   const settings = asSettingsMap((settingsRes.data as any[]) ?? [])
@@ -175,6 +178,12 @@ export default async function ArrivalPacketPage({
             })}
           </Section>
         )}
+
+        {plans.map((p) => (
+          <Section key={p.name} title={p.name}>
+            <GuestPlan days={p.days} />
+          </Section>
+        ))}
 
         {settings.fridge_notes && (
           <Section title="In the kitchen">

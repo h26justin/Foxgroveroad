@@ -36,6 +36,7 @@ At claude.ai/code → environment picker → **Add environment**:
 | `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | email mirror | optional; cloud sessions could send real email |
 | `ANTHROPIC_API_KEY` | AI features (Ask the house, receipts, issue triage, welcome notes, turnover planner, weekly digest) | optional, server only; AI UI is hidden when unset. Cloud sessions would make real, billed API calls |
 | `CRON_SECRET` | `/api/cron/weekly-digest` (Vercel Cron, Mondays 07:13 UTC) | optional; Vercel sends it as `Authorization: Bearer …` |
+| `HOME_ASSISTANT_TOKEN` | `/api/home-assistant/climate` (room heating and cooling) | optional, 32+ characters; the endpoint returns 401 when unset. See `docs/HOME_ASSISTANT.md` |
 
 Copy values from the Vercel project settings — never paste them into code or chat.
 
